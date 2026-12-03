@@ -1,23 +1,34 @@
-import { CheckIcon, ArrowLeftIcon, ArrowRightIcon, UserIcon, BadgeIcon, MailIcon, LockIcon, HashIcon } from '../icons/UiIcons';
+import { CheckIcon, ArrowLeftIcon, ArrowRightIcon, UserIcon, BadgeIcon, MailIcon, LockIcon, HashIcon, SchoolIcon, GridIcon } from '../icons/UiIcons';
 import '../Login/Login.css';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, sessao } from '../../services/api';
 
+// O cadastro público é exclusivo para alunos. Contas de professores,
+// coordenação e secretaria são criadas pela gestão da escola.
 const Cadastro = () => {
   const navigate = useNavigate();
-  const [form, setForm] = useState({ nome: '', perfil: 'Aluno', email: '', rm: '', senha: '', confirmar: '' });
+  const [form, setForm] = useState({ nome: '', email: '', rm: '', curso: '', periodo: '', serie: '', senha: '', confirmar: '' });
+  const [meta, setMeta] = useState(null);
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    api.meta().then(setMeta).catch((erro) => setError(erro.message));
+  }, []);
+
+  const turma = meta?.turmas.find((t) => t.curso === form.curso && t.periodo === form.periodo && String(t.serie) === form.serie);
+  const unidade = form.periodo === 'Integral' ? 'ano' : 'módulo';
 
   const handleCadastro = async (event) => {
     event.preventDefault();
     if (form.senha !== form.confirmar) { setError('As senhas precisam ser iguais.'); return; }
+    if (!turma) { setError('Escolha seu curso, período e série.'); return; }
     setError('');
     setEnviando(true);
     try {
-      const { nome, perfil, email, rm, senha } = form;
-      sessao.salvar(await api.cadastrar({ nome: nome.trim(), perfil, email: email.trim(), rm: rm.trim(), senha }));
+      const { nome, email, rm, senha } = form;
+      sessao.salvar(await api.cadastrar({ nome: nome.trim(), email: email.trim(), rm: rm.trim(), turmaId: turma.id, senha }));
       navigate('/home');
     } catch (erro) {
       setError(erro.message);
@@ -41,21 +52,26 @@ const Cadastro = () => {
       <section className="auth-form-panel signup-form-panel">
         <button className="back-link" onClick={() => navigate('/')}><ArrowLeftIcon size={15} /> Voltar para o início</button>
         <form className="auth-card signup-card" onSubmit={handleCadastro}>
-          <span className="auth-kicker">CRIE SUA CONTA</span>
+          <span className="auth-kicker">CONTA DE ALUNO</span>
           <h2>Vamos começar!</h2>
           <p className="form-intro">Preencha os dados abaixo. Leva menos de um minuto.</p>
 
           <label className="field-label" htmlFor="signup-name">Nome completo</label>
           <div className="auth-field"><span className="field-icon"><UserIcon size={15} /></span><input id="signup-name" required autoComplete="name" value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} placeholder="Como podemos chamar você?" /></div>
 
-          <label className="field-label" htmlFor="signup-profile">Seu perfil</label>
-          <div className="auth-field"><span className="field-icon"><BadgeIcon size={15} /></span><select id="signup-profile" value={form.perfil} onChange={(e) => setForm({ ...form, perfil: e.target.value })}><option>Aluno</option><option>Funcionário</option><option>Professor</option></select></div>
+          <div className="field-columns">
+            <div><label className="field-label" htmlFor="signup-email">E-mail</label><div className="auth-field"><span className="field-icon"><MailIcon size={15} /></span><input id="signup-email" type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="seuemail@etec.sp.gov.br" /></div></div>
+            <div><label className="field-label" htmlFor="signup-rm">RM</label><div className="auth-field"><span className="field-icon"><HashIcon size={15} /></span><input id="signup-rm" required inputMode="numeric" pattern="[0-9]{3,20}" title="Apenas números" value={form.rm} onChange={(e) => setForm({ ...form, rm: e.target.value })} placeholder="Ex.: 20240330" /></div></div>
+          </div>
 
-          <label className="field-label" htmlFor="signup-email">E-mail</label>
-          <div className="auth-field"><span className="field-icon"><MailIcon size={15} /></span><input id="signup-email" type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="seuemail@etec.sp.gov.br" /></div>
+          <label className="field-label" htmlFor="signup-course">Curso</label>
+          <div className="auth-field"><span className="field-icon"><SchoolIcon size={15} /></span><select id="signup-course" required value={form.curso} onChange={(e) => setForm({ ...form, curso: e.target.value })}><option value="" disabled>{meta ? 'Escolha seu curso' : 'Carregando cursos...'}</option>{meta?.cursos.map((curso) => <option key={curso.sigla} value={curso.sigla}>{curso.nome}</option>)}</select></div>
 
-          <label className="field-label" htmlFor="signup-rm">RM <span className="field-optional">(opcional, permite entrar usando o RM)</span></label>
-          <div className="auth-field"><span className="field-icon"><HashIcon size={15} /></span><input id="signup-rm" inputMode="numeric" pattern="[0-9]{3,20}" title="Apenas números" value={form.rm} onChange={(e) => setForm({ ...form, rm: e.target.value })} placeholder="Ex.: 123456" /></div>
+          <div className="field-columns">
+            <div><label className="field-label" htmlFor="signup-period">Período</label><div className="auth-field"><span className="field-icon"><BadgeIcon size={15} /></span><select id="signup-period" required value={form.periodo} onChange={(e) => setForm({ ...form, periodo: e.target.value })}><option value="" disabled>Escolha</option>{meta?.periodos.map((periodo) => <option key={periodo}>{periodo}</option>)}</select></div></div>
+            <div><label className="field-label" htmlFor="signup-serie">Série</label><div className="auth-field"><span className="field-icon"><GridIcon size={15} /></span><select id="signup-serie" required value={form.serie} onChange={(e) => setForm({ ...form, serie: e.target.value })}><option value="" disabled>Escolha</option>{meta?.series.map((serie) => <option key={serie} value={String(serie)}>{serie}º {unidade}</option>)}</select></div></div>
+          </div>
+          <p className="field-hint">Professores, coordenação e secretaria recebem o acesso diretamente da escola.</p>
 
           <div className="field-columns">
             <div><label className="field-label" htmlFor="signup-password">Senha</label><div className="auth-field"><span className="field-icon"><LockIcon size={15} /></span><input id="signup-password" type="password" minLength="6" required value={form.senha} onChange={(e) => setForm({ ...form, senha: e.target.value })} placeholder="Mín. 6 caracteres" /></div></div>

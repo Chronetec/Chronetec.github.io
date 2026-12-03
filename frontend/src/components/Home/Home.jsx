@@ -1,59 +1,77 @@
-import { SparkleIcon, MenuIcon, GridIcon, PlusIcon, UserIcon, LogoutIcon, CloseIcon, ChevronLeftIcon, ChevronRightIcon } from '../icons/UiIcons';
+import { SparkleIcon, MenuIcon, GridIcon, PlusIcon, UserIcon, LogoutIcon, CloseIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, EditIcon } from '../icons/UiIcons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, sessao, podePublicarInstitucional } from '../../services/api';
+import { api, sessao } from '../../services/api';
+import { ESCOPOS, TIPOS, agruparTurmas, alcance } from '../../services/escola';
 import './Home.css';
 
 const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const weekDays = ['S','T','Q','Q','S','S','D'];
-const typeMeta = {
-  evento: { label: 'Evento', color: '#35b88b', soft: '#e5f8f1' },
-  tarefa: { label: 'Tarefa', color: '#5e7af0', soft: '#edf0ff' },
-  prova: { label: 'Prova', color: '#f06972', soft: '#fff0f1' },
-  prazo: { label: 'Prazo', color: '#ad65dd', soft: '#f7ecfd' },
-};
 
 const toIso = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const prettyDate = (iso) => new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }).format(new Date(`${iso}T12:00:00`));
+const emptyForm = (date) => ({ title: '', type: 'evento', date, time: '', description: '', scope: 'pessoal', turmaIds: [], coordenacao: '' });
 
 export default function Home() {
   const navigate = useNavigate();
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
-  const emptyForm = { title: '', type: 'evento', time: '', description: '', institutional: false };
+  const [user, setUser] = useState(() => sessao.usuario() || {});
+  const [meta, setMeta] = useState(null);
   const [events, setEvents] = useState([]);
-  const [loadedYear, setLoadedYear] = useState(null);
+  const [loadedKey, setLoadedKey] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const [turmaFilter, setTurmaFilter] = useState('');
   const [selectedDate, setSelectedDate] = useState('');
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(emptyForm(''));
+  const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [modalError, setModalError] = useState('');
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [user] = useState(() => sessao.usuario() || {});
-  const canPublish = podePublicarInstitucional(user.perfil);
-  const loading = loadedYear !== year && !loadError;
 
-  // Sessão expirada ou inválida: volta para o login.
-  const handleApiError = (erro, setMessage) => {
-    if (erro.status === 401) { navigate('/login', { replace: true }); return; }
-    setMessage(erro.message);
-  };
+  const permissoes = user.permissoes ?? { escopos: ['pessoal'], turmas: [], coordenacoes: [] };
+  const requestKey = `${year}|${turmaFilter}|${reloadKey}`;
+  const loading = loadedKey !== requestKey && !loadError;
 
-  // Busca no servidor os compromissos (pessoais + institucionais) do ano exibido.
+  // Atualiza o usuário e suas permissões a partir do servidor.
+  useEffect(() => {
+    api.meuPerfil()
+      .then((dados) => { setUser(dados); sessao.salvar({ usuario: dados }); })
+      .catch((erro) => { if (erro.status === 401) navigate('/login', { replace: true }); });
+    api.meta().then(setMeta).catch(() => {});
+  }, [navigate]);
+
+  // Busca no servidor o que o usuário pode ver no ano exibido.
   useEffect(() => {
     let ativo = true;
-    api.listarCompromissos(year)
-      .then((lista) => { if (ativo) { setEvents(lista); setLoadedYear(year); setLoadError(''); } })
+    api.listarCompromissos(year, turmaFilter || undefined)
+      .then((lista) => { if (ativo) { setEvents(lista); setLoadedKey(requestKey); setLoadError(''); } })
       .catch((erro) => {
         if (!ativo) return;
         if (erro.status === 401) navigate('/login', { replace: true });
         else setLoadError(erro.message);
       });
     return () => { ativo = false; };
-  }, [year, reloadKey, navigate]);
+  }, [year, turmaFilter, requestKey, navigate]);
 
   const retryLoad = () => { setLoadError(''); setReloadKey((key) => key + 1); };
+
+  // Turmas que podem ser usadas no filtro do calendário.
+  const filterOptions = useMemo(() => {
+    if (user.perfil === 'Aluno') return [];
+    if (['Admin', 'Secretaria'].includes(user.perfil)) return meta?.turmas ?? [];
+    const porId = new Map([...(user.turmasLecionadas ?? []), ...(permissoes.turmas ?? [])].map((turma) => [turma.id, turma]));
+    return [...porId.values()];
+  }, [user, meta, permissoes.turmas]);
+
+  // Cursos/períodos em que o usuário pode publicar (o Admin pode em todos).
+  const coordenacaoOptions = useMemo(() => {
+    if (user.perfil === 'Admin' && meta) {
+      return meta.cursos.flatMap((curso) => meta.periodos.map((periodo) => ({ curso: curso.sigla, periodo, nome: `${curso.sigla} · ${periodo}` })));
+    }
+    return permissoes.coordenacoes ?? [];
+  }, [user.perfil, meta, permissoes.coordenacoes]);
 
   const calendar = useMemo(() => Array.from({ length: 12 }, (_, month) => {
     const firstDay = new Date(year, month, 1);
@@ -93,36 +111,112 @@ export default function Home() {
     touchStartX.current = null;
   };
 
-  const openDate = (month, day) => setSelectedDate(`${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
-  const selectedEvents = events.filter((event) => event.date === selectedDate).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
-  const upcoming = [...events].filter((event) => event.date >= toIso(now)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
+  const eventsByDate = useMemo(() => {
+    const mapa = new Map();
+    for (const item of events) {
+      if (!mapa.has(item.date)) mapa.set(item.date, []);
+      mapa.get(item.date).push(item);
+    }
+    return mapa;
+  }, [events]);
 
-  const createEvent = async (event) => {
+  const openDate = (iso) => { setSelectedDate(iso); setEditingId(null); setForm(emptyForm(iso)); setModalError(''); };
+  const selectedEvents = (eventsByDate.get(selectedDate) ?? []).slice().sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+  const upcoming = events.filter((event) => event.date >= toIso(now)).slice(0, 3);
+
+  const handleApiError = (erro) => {
+    if (erro.status === 401) { navigate('/login', { replace: true }); return; }
+    setModalError(erro.message);
+  };
+
+  const startEdit = (item) => {
+    setEditingId(item.id);
+    setModalError('');
+    setForm({
+      title: item.title,
+      type: item.type,
+      date: item.date,
+      time: item.time,
+      description: item.description,
+      scope: item.scope,
+      turmaIds: item.turmas.map((turma) => turma.id),
+      coordenacao: item.scope === 'curso' ? `${item.course}|${item.period}` : '',
+    });
+  };
+
+  const cancelEdit = () => { setEditingId(null); setForm(emptyForm(selectedDate)); setModalError(''); };
+
+  const toggleTurma = (id) => setForm((atual) => ({
+    ...atual,
+    turmaIds: atual.turmaIds.includes(id) ? atual.turmaIds.filter((turmaId) => turmaId !== id) : [...atual.turmaIds, id],
+  }));
+
+  const saveEvent = async (event) => {
     event.preventDefault();
-    if (!form.title.trim() || !selectedDate || saving) return;
+    if (!form.title.trim() || saving) return;
+    const [course, period] = form.coordenacao.split('|');
+    const dados = {
+      title: form.title.trim(),
+      type: form.type,
+      date: form.date,
+      time: form.time,
+      description: form.description,
+      scope: form.scope,
+      turmaIds: form.scope === 'turma' ? form.turmaIds : [],
+      course: form.scope === 'curso' ? course : null,
+      period: form.scope === 'curso' ? period : null,
+    };
     setSaving(true);
     setModalError('');
     try {
-      const created = await api.criarCompromisso({ ...form, title: form.title.trim(), date: selectedDate, institutional: canPublish && form.institutional });
-      if (created.date.startsWith(String(year))) setEvents((current) => [...current, created]);
-      setForm(emptyForm);
+      const salvo = editingId ? await api.atualizarCompromisso(editingId, dados) : await api.criarCompromisso(dados);
+      setEvents((atuais) => {
+        const outros = atuais.filter((item) => item.id !== salvo.id);
+        const lista = salvo.date.startsWith(String(year)) ? [...outros, salvo] : outros;
+        return lista.sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
+      });
+      setEditingId(null);
+      setForm(emptyForm(selectedDate));
     } catch (erro) {
-      handleApiError(erro, setModalError);
+      handleApiError(erro);
     } finally {
       setSaving(false);
     }
   };
-  const removeEvent = async (id) => {
+
+  const removeEvent = async (item) => {
+    if (!item.mine && !window.confirm(`Excluir "${item.title}"? Ele sumirá do calendário de todos que o veem.`)) return;
     setModalError('');
     try {
-      await api.excluirCompromisso(id);
-      setEvents((current) => current.filter((event) => event.id !== id));
+      await api.excluirCompromisso(item.id);
+      setEvents((current) => current.filter((event) => event.id !== item.id));
+      if (editingId === item.id) cancelEdit();
     } catch (erro) {
-      handleApiError(erro, setModalError);
+      handleApiError(erro);
     }
   };
-  const closeModal = () => { setSelectedDate(''); setForm(emptyForm); setModalError(''); };
+
+  const closeModal = () => { setSelectedDate(''); setEditingId(null); setModalError(''); };
   const logout = () => { sessao.encerrar(); navigate('/'); };
+
+  // O formulário só oferece os escopos que o perfil pode usar (e, ao editar,
+  // o escopo atual do compromisso, que pode ter sido criado por outra pessoa).
+  const scopeOptions = [...new Set([...permissoes.escopos, ...(editingId ? [form.scope] : [])])];
+  const turmaChoices = useMemo(() => {
+    const porId = new Map(permissoes.turmas.map((turma) => [turma.id, turma]));
+    if (editingId) {
+      const item = events.find((evento) => evento.id === editingId);
+      item?.turmas.forEach((turma) => porId.set(turma.id, turma));
+    }
+    return agruparTurmas([...porId.values()]);
+  }, [permissoes.turmas, editingId, events]);
+
+  const subtitle = user.perfil === 'Aluno' && user.turma
+    ? `${user.turma.descricao}`
+    : user.perfil === 'Professor' ? `${user.turmasLecionadas?.length ?? 0} turma(s) lecionada(s)`
+      : user.perfil === 'Coordenador' ? `Coordenação: ${user.coordenacoes?.map((c) => c.nome).join(', ') || 'nenhuma'}`
+        : user.perfil === 'Secretaria' ? 'Eventos de toda a escola'
+          : user.perfil === 'Admin' ? 'Administração do sistema' : '';
 
   // Um único cartão de mês, reaproveitado pela grade anual e pelo carrossel.
   const renderMonthCard = ({ month, days }) => (
@@ -133,9 +227,9 @@ export default function Home() {
         {days.map((day, index) => {
           if (!day) return <span className="day empty" key={`empty-${index}`} />;
           const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-          const dayEvents = events.filter((event) => event.date === iso);
+          const dayEvents = eventsByDate.get(iso) ?? [];
           const isToday = iso === toIso(now);
-          return <button className={`day ${isToday ? 'today' : ''}`} key={iso} onClick={() => openDate(month, day)} aria-label={`${day} de ${months[month]}, ${dayEvents.length} compromissos`}><span className="day-number">{day}</span><span className="event-dots">{dayEvents.slice(0, 3).map((item) => <i key={item.id} style={{ background: typeMeta[item.type]?.color }} />)}</span></button>;
+          return <button className={`day ${isToday ? 'today' : ''}`} key={iso} onClick={() => openDate(iso)} aria-label={`${day} de ${months[month]}, ${dayEvents.length} compromissos`}><span className="day-number">{day}</span><span className="event-dots">{dayEvents.slice(0, 3).map((item) => <i key={item.id} style={{ background: TIPOS[item.type]?.color }} />)}</span></button>;
         })}
       </div>
     </article>
@@ -148,12 +242,13 @@ export default function Home() {
         <button className="close-menu" onClick={() => setMobileMenu(false)} aria-label="Fechar menu"><CloseIcon size={18} /></button>
         <nav aria-label="Menu do aplicativo">
           <button className="active"><span><GridIcon size={15} /></span> Calendário</button>
-          <button onClick={() => setSelectedDate(toIso(now))}><span><PlusIcon size={15} /></span> Novo compromisso</button>
+          <button onClick={() => openDate(toIso(now))}><span><PlusIcon size={15} /></span> Novo compromisso</button>
+          {permissoes.gerenciarUsuarios && <button onClick={() => navigate('/gestao')}><span><UsersIcon size={15} /></span> Gestão de usuários</button>}
           <button onClick={() => navigate('/perfil')}><span><UserIcon size={15} /></span> Meu perfil</button>
         </nav>
         <div className="sidebar-legend">
           <p>LEGENDA</p>
-          {Object.entries(typeMeta).map(([key, meta]) => <div key={key}><span style={{ background: meta.color }} />{meta.label}</div>)}
+          {Object.entries(TIPOS).map(([key, info]) => <div key={key}><span style={{ background: info.color }} />{info.label}</div>)}
         </div>
         <div className="sidebar-tip"><span><SparkleIcon size={15} /></span><strong>Uma coisa de cada vez.</strong><p>Organize hoje para ficar tranquilo amanhã.</p></div>
         <button className="logout-link" onClick={logout}><span><LogoutIcon size={15} /></span> Sair da conta</button>
@@ -163,9 +258,9 @@ export default function Home() {
       <main className="dashboard-main">
         <header className="dashboard-topbar">
           <button className="menu-button" onClick={() => setMobileMenu(true)} aria-label="Abrir menu"><MenuIcon size={22} /></button>
-          <div><span className="topbar-kicker">MEU CALENDÁRIO</span><h1>Olá, {user.nome?.split(' ')[0] || 'estudante'}!</h1><p>Veja o que está acontecendo no seu ano letivo.</p></div>
+          <div><span className="topbar-kicker">{(user.perfil || 'Meu calendário').toUpperCase()}</span><h1>Olá, {user.nome?.split(' ')[0] || 'estudante'}!</h1><p>{subtitle || 'Veja o que está acontecendo no seu ano letivo.'}</p></div>
           <div className="topbar-actions">
-            <button className="quick-add" onClick={() => setSelectedDate(toIso(now))}><span><PlusIcon size={15} /></span> Novo compromisso</button>
+            <button className="quick-add" onClick={() => openDate(toIso(now))}><span><PlusIcon size={15} /></span> Novo compromisso</button>
             <button className="profile-chip" onClick={() => navigate('/perfil')} aria-label="Abrir perfil"><span>{(user.nome || 'A').charAt(0).toUpperCase()}</span><div><strong>{user.nome || 'Estudante'}</strong><small>{user.perfil || 'Aluno'}</small></div></button>
           </div>
         </header>
@@ -173,7 +268,22 @@ export default function Home() {
         <section className="dashboard-content">
           <div className="calendar-toolbar">
             <div><h2>Calendário anual</h2><p>Clique em um dia para ver ou adicionar compromissos.</p></div>
-            <div className="year-picker"><button onClick={() => setYear(year - 1)} aria-label="Ano anterior"><ChevronLeftIcon size={16} /></button><strong>{year}</strong><button onClick={() => setYear(year + 1)} aria-label="Próximo ano"><ChevronRightIcon size={16} /></button></div>
+            <div className="toolbar-controls">
+              {filterOptions.length > 0 && (
+                <label className="turma-filter">
+                  <span className="sr-only">Filtrar por turma</span>
+                  <select value={turmaFilter} onChange={(e) => setTurmaFilter(e.target.value)}>
+                    <option value="">Todas as turmas</option>
+                    {agruparTurmas(filterOptions).map((grupo) => (
+                      <optgroup key={grupo.nome} label={grupo.nome}>
+                        {grupo.turmas.map((turma) => <option key={turma.id} value={turma.id}>{turma.nome}</option>)}
+                      </optgroup>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <div className="year-picker"><button onClick={() => setYear(year - 1)} aria-label="Ano anterior"><ChevronLeftIcon size={16} /></button><strong>{year}</strong><button onClick={() => setYear(year + 1)} aria-label="Próximo ano"><ChevronRightIcon size={16} /></button></div>
+            </div>
           </div>
 
           {loadError && (
@@ -187,7 +297,7 @@ export default function Home() {
           {upcoming.length > 0 && (
             <div className="upcoming-row">
               <span className="upcoming-label">PRÓXIMOS</span>
-              {upcoming.map((item) => <button key={item.id} onClick={() => setSelectedDate(item.date)}><i style={{ background: typeMeta[item.type]?.color }} /><span><strong>{item.title}</strong><small>{new Date(`${item.date}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}</small></span></button>)}
+              {upcoming.map((item) => <button key={item.id} onClick={() => openDate(item.date)}><i style={{ background: TIPOS[item.type]?.color }} /><span><strong>{item.title}</strong><small>{new Date(`${item.date}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })} · {alcance(item)}</small></span></button>)}
             </div>
           )}
 
@@ -229,30 +339,85 @@ export default function Home() {
           <section className="event-modal" role="dialog" aria-modal="true" aria-labelledby="event-modal-title">
             <div className="modal-header"><div><span>COMPROMISSOS</span><h2 id="event-modal-title">{prettyDate(selectedDate)}</h2></div><button onClick={closeModal} aria-label="Fechar"><CloseIcon size={18} /></button></div>
             {selectedEvents.length > 0 && <div className="selected-events">{selectedEvents.map((item) => (
-              <div key={item.id} style={{ borderColor: typeMeta[item.type]?.color }}>
-                <span className="event-type" style={{ color: typeMeta[item.type]?.color, background: typeMeta[item.type]?.soft }}>{typeMeta[item.type]?.label}</span>
+              <div key={item.id} className={editingId === item.id ? 'is-editing' : ''} style={{ borderColor: TIPOS[item.type]?.color }}>
+                <span className="event-type" style={{ color: TIPOS[item.type]?.color, background: TIPOS[item.type]?.soft }}>{TIPOS[item.type]?.label}</span>
                 <span className="event-info">
                   <strong>{item.title}</strong>
-                  {item.institutional && <em className="event-institutional">Institucional · {item.author?.nome}</em>}
+                  <span className="event-meta">
+                    <em className={`scope-badge scope-${item.scope}`}>{alcance(item)}</em>
+                    {item.author && !item.mine && <span>por {item.author.nome} ({item.author.perfil})</span>}
+                  </span>
                   {item.description && <span className="event-description">{item.description}</span>}
                 </span>
                 {item.time ? <small>{item.time}</small> : <small aria-hidden="true" />}
-                {item.mine ? <button onClick={() => removeEvent(item.id)} aria-label={`Excluir ${item.title}`}>Excluir</button> : <span />}
+                {item.canEdit ? (
+                  <span className="event-actions">
+                    <button onClick={() => startEdit(item)} aria-label={`Editar ${item.title}`}><EditIcon size={12} /> Editar</button>
+                    <button className="danger" onClick={() => removeEvent(item)} aria-label={`Excluir ${item.title}`}>Excluir</button>
+                  </span>
+                ) : <span className="event-locked" title="Somente quem publicou ou a gestão responsável pode alterar">Somente leitura</span>}
               </div>
             ))}</div>}
             {modalError && <p className="modal-error" role="alert">{modalError}</p>}
-            <form onSubmit={createEvent}>
-              <p className="form-section-title">{selectedEvents.length ? 'Adicionar outro' : 'Novo compromisso'}</p>
-              <label htmlFor="event-title">Título</label><input id="event-title" autoFocus required placeholder="Ex.: Prova de matemática" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-              <div className="modal-columns"><div><label htmlFor="event-type">Categoria</label><select id="event-type" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>{Object.entries(typeMeta).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}</select></div><div><label htmlFor="event-time">Horário</label><input id="event-time" type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} /></div></div>
-              <label htmlFor="event-description">Observações <span>(opcional)</span></label><textarea id="event-description" placeholder="Adicione detalhes importantes..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-              {canPublish && (
-                <label className="institutional-toggle" htmlFor="event-institutional">
-                  <input id="event-institutional" type="checkbox" checked={form.institutional} onChange={(e) => setForm({ ...form, institutional: e.target.checked })} />
-                  <span>Compromisso institucional <small>(visível para toda a comunidade escolar)</small></span>
-                </label>
+            <form onSubmit={saveEvent}>
+              <p className="form-section-title">{editingId ? 'Editar compromisso' : selectedEvents.length ? 'Adicionar outro' : 'Novo compromisso'}</p>
+              <label htmlFor="event-title">Título</label><input id="event-title" autoFocus required maxLength={120} placeholder="Ex.: Prova de matemática" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+              <div className="modal-columns three">
+                <div><label htmlFor="event-type">Categoria</label><select id="event-type" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>{Object.entries(TIPOS).map(([key, info]) => <option key={key} value={key}>{info.label}</option>)}</select></div>
+                <div><label htmlFor="event-date">Data</label><input id="event-date" type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div>
+                <div><label htmlFor="event-time">Horário</label><input id="event-time" type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} /></div>
+              </div>
+
+              {scopeOptions.length > 1 && (
+                <fieldset className="scope-picker">
+                  <legend>Para quem é?</legend>
+                  <div className="scope-options">
+                    {scopeOptions.map((scope) => (
+                      <label key={scope} className={form.scope === scope ? 'selected' : ''}>
+                        <input type="radio" name="scope" value={scope} checked={form.scope === scope} disabled={Boolean(editingId) && (form.scope === 'pessoal') !== (scope === 'pessoal')} onChange={() => setForm({ ...form, scope })} />
+                        <strong>{ESCOPOS[scope].label}</strong>
+                        <small>{ESCOPOS[scope].ajuda}</small>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
               )}
-              <div className="modal-actions"><button type="button" className="secondary" onClick={closeModal}>Cancelar</button><button className="primary" type="submit" disabled={saving}>{saving ? 'Salvando...' : 'Salvar compromisso'}</button></div>
+
+              {form.scope === 'turma' && (
+                <fieldset className="turma-picker">
+                  <legend>Turmas <span>({form.turmaIds.length} selecionada{form.turmaIds.length === 1 ? '' : 's'})</span></legend>
+                  {turmaChoices.map((grupo) => (
+                    <div key={grupo.nome} className="turma-group">
+                      <small>{grupo.nome}</small>
+                      <div>
+                        {grupo.turmas.map((turma) => (
+                          <label key={turma.id} className={form.turmaIds.includes(turma.id) ? 'selected' : ''}>
+                            <input type="checkbox" checked={form.turmaIds.includes(turma.id)} onChange={() => toggleTurma(turma.id)} />
+                            {turma.serie}º
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </fieldset>
+              )}
+
+              {form.scope === 'curso' && (
+                <>
+                  <label htmlFor="event-course">Curso e período</label>
+                  <select id="event-course" required value={form.coordenacao} onChange={(e) => setForm({ ...form, coordenacao: e.target.value })}>
+                    <option value="" disabled>Escolha</option>
+                    {coordenacaoOptions.map((c) => <option key={`${c.curso}|${c.periodo}`} value={`${c.curso}|${c.periodo}`}>{c.nome}</option>)}
+                    {editingId && form.coordenacao && !coordenacaoOptions.some((c) => `${c.curso}|${c.periodo}` === form.coordenacao) && <option value={form.coordenacao}>{form.coordenacao.replace('|', ' · ')}</option>}
+                  </select>
+                </>
+              )}
+
+              <label htmlFor="event-description">Observações <span>(opcional)</span></label><textarea id="event-description" maxLength={1000} placeholder="Adicione detalhes importantes..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+              <div className="modal-actions">
+                <button type="button" className="secondary" onClick={editingId ? cancelEdit : closeModal}>{editingId ? 'Cancelar edição' : 'Fechar'}</button>
+                <button className="primary" type="submit" disabled={saving || (form.scope === 'turma' && !form.turmaIds.length)}>{saving ? 'Salvando...' : editingId ? 'Salvar alterações' : 'Salvar compromisso'}</button>
+              </div>
             </form>
           </section>
         </div>

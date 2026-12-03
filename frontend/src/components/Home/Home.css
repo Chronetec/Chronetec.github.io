@@ -204,3 +204,59 @@
 .institutional-toggle span { font-size: 11px; font-weight: 700; color: #46546a; }
 .institutional-toggle small { color: #818c9b; font-weight: 500; }
 .modal-actions .primary:disabled { opacity: .7; cursor: wait; }
+
+/* ==========================================================================
+   Perfis e turmas: filtro, alcance dos compromissos, edição e formulário.
+   ========================================================================== */
+
+.toolbar-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.turma-filter select { height: 38px; max-width: 220px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: white; color: var(--navy); font-size: 12px; font-weight: 600; cursor: pointer; }
+.turma-filter select:focus { outline: 0; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(109,93,252,.1); }
+
+.selected-events > div { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.selected-events > div.is-editing { box-shadow: 0 0 0 2px var(--primary-soft); background: #f7f6ff; }
+.event-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: #818c9b; font-size: 9px; }
+.scope-badge { padding: 2px 7px; border-radius: 99px; font-size: 9px; font-style: normal; font-weight: 800; color: #5b61e8; background: var(--primary-soft); }
+.scope-badge.scope-pessoal { color: #5a6678; background: #eef0f4; }
+.scope-badge.scope-curso { color: #a1650a; background: #fdf3dc; }
+.scope-badge.scope-escola { color: #19805f; background: #e5f8f1; }
+.event-actions { display: flex; gap: 2px; }
+.selected-events .event-actions button { display: inline-flex; align-items: center; gap: 4px; padding: 6px 7px; border-radius: 7px; color: var(--primary); font-size: 10px; font-weight: 800; }
+.selected-events .event-actions button:hover { background: var(--primary-soft); }
+.selected-events .event-actions button.danger { color: #db5962; }
+.selected-events .event-actions button.danger:hover { background: #fff0f1; }
+.event-locked { color: #a1aab7; font-size: 9px; font-weight: 700; white-space: nowrap; }
+
+.modal-columns.three { grid-template-columns: 1fr 1.2fr .9fr; }
+
+.scope-picker, .turma-picker { margin: 16px 0 0; padding: 0; border: 0; min-width: 0; }
+.scope-picker legend, .turma-picker legend { margin-bottom: 8px; padding: 0; color: #506075; font-size: 9px; font-weight: 800; }
+.turma-picker legend span { color: #a1aab7; font-weight: 500; }
+.scope-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.event-modal .scope-options label { margin: 0; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; border: 1px solid var(--border); border-radius: 11px; cursor: pointer; transition: border-color .15s, background .15s; }
+.event-modal .scope-options label.selected { border-color: var(--primary); background: #f7f6ff; }
+.event-modal .scope-options label:has(input:disabled) { opacity: .45; cursor: not-allowed; }
+.event-modal .scope-options input { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
+.event-modal .scope-options label:has(input:focus-visible) { outline: 3px solid rgba(109,93,252,.28); outline-offset: 2px; }
+.scope-options strong { color: var(--navy); font-size: 11px; }
+.event-modal .scope-options small { color: #8a96a6; font-size: 9px; font-weight: 500; line-height: 1.4; }
+
+.turma-group { margin-bottom: 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.turma-group > small { min-width: 120px; color: #6b788b; font-size: 10px; font-weight: 700; }
+.turma-group > div { display: flex; gap: 6px; }
+.event-modal .turma-group label { margin: 0; min-width: 44px; height: 32px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 8px; color: #506075; font-size: 11px; font-weight: 800; cursor: pointer; }
+.event-modal .turma-group label.selected { color: white; border-color: var(--primary); background: var(--primary); }
+.event-modal .turma-group input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.event-modal .turma-group label:has(input:focus-visible) { outline: 3px solid rgba(109,93,252,.28); outline-offset: 2px; }
+.modal-actions .primary:disabled { opacity: .55; cursor: not-allowed; }
+
+@media (max-width: 560px) {
+  .modal-columns.three { grid-template-columns: 1fr 1fr; }
+  .modal-columns.three > div:first-child { grid-column: 1 / -1; }
+  .selected-events > div { grid-template-columns: auto minmax(0, 1fr); }
+  .selected-events > div > small, .selected-events > div > .event-actions, .selected-events > div > .event-locked { grid-column: 2; justify-self: start; }
+  .calendar-toolbar { flex-wrap: wrap; }
+  .toolbar-controls { width: 100%; justify-content: space-between; }
+  .turma-filter { flex: 1; }
+  .turma-filter select { width: 100%; max-width: none; }
+}

@@ -43,20 +43,43 @@ async function requisitar(caminho, { method = 'GET', body } = {}) {
   if (resposta.status === 204) return null;
   const dados = await resposta.json().catch(() => ({}));
   if (!resposta.ok) {
-    // Token ausente, inválido ou expirado: encerra a sessão local.
+    // Token ausente, inválido, expirado ou conta desativada: encerra a sessão local.
     if (resposta.status === 401 && token) sessao.encerrar();
     throw new ErroApi(dados.erro || 'Algo deu errado. Tente novamente.', resposta.status);
   }
   return dados;
 }
 
-export const api = {
-  cadastrar: (dados) => requisitar('/auth/cadastro', { method: 'POST', body: dados }),
-  entrar: (login, senha) => requisitar('/auth/login', { method: 'POST', body: { login, senha } }),
-  meuPerfil: () => requisitar('/usuarios/me'),
-  listarCompromissos: (ano) => requisitar(`/compromissos?year=${encodeURIComponent(ano)}`),
-  criarCompromisso: (dados) => requisitar('/compromissos', { method: 'POST', body: dados }),
-  excluirCompromisso: (id) => requisitar(`/compromissos/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+const consulta = (parametros) => {
+  const busca = new URLSearchParams();
+  Object.entries(parametros).forEach(([chave, valor]) => {
+    if (valor !== undefined && valor !== null && valor !== '') busca.set(chave, valor);
+  });
+  const texto = busca.toString();
+  return texto ? `?${texto}` : '';
 };
 
-export const podePublicarInstitucional = (perfil) => perfil === 'Professor' || perfil === 'Funcionário';
+// Cursos, períodos e turmas mudam raramente: uma busca por sessão do navegador.
+let metaPromise;
+
+export const api = {
+  meta() {
+    if (!metaPromise) metaPromise = requisitar('/meta').catch((erro) => { metaPromise = undefined; throw erro; });
+    return metaPromise;
+  },
+
+  cadastrar: (dados) => requisitar('/auth/cadastro', { method: 'POST', body: dados }),
+  entrar: (login, senha) => requisitar('/auth/login', { method: 'POST', body: { login, senha } }),
+
+  meuPerfil: () => requisitar('/usuarios/me'),
+  atualizarPerfil: (dados) => requisitar('/usuarios/me', { method: 'PATCH', body: dados }),
+
+  listarCompromissos: (ano, turmaId) => requisitar(`/compromissos${consulta({ year: ano, turmaId })}`),
+  criarCompromisso: (dados) => requisitar('/compromissos', { method: 'POST', body: dados }),
+  atualizarCompromisso: (id, dados) => requisitar(`/compromissos/${encodeURIComponent(id)}`, { method: 'PUT', body: dados }),
+  excluirCompromisso: (id) => requisitar(`/compromissos/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  listarUsuarios: (filtro = {}) => requisitar(`/usuarios${consulta(filtro)}`),
+  criarUsuario: (dados) => requisitar('/usuarios', { method: 'POST', body: dados }),
+  atualizarUsuario: (id, dados) => requisitar(`/usuarios/${encodeURIComponent(id)}`, { method: 'PATCH', body: dados }),
+};
