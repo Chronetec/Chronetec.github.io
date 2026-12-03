@@ -5,32 +5,19 @@ import { z } from 'zod';
 import { query } from '../db/index.js';
 import { ErroHttp } from '../errors.js';
 import { gerarToken } from '../middleware/auth.js';
+import { buscarTurmas } from '../turmas.js';
+import { carregarUsuario } from '../usuarios.js';
+import * as v from '../validacao.js';
 
-export const PERFIS = ['Aluno', 'Professor', 'Funcionário'];
-
-const COLUNAS_USUARIO = 'id, nome, email, rm, perfil, criado_em';
-
-export const formatarUsuario = (linha) => ({
-  id: linha.id,
-  nome: linha.nome,
-  email: linha.email,
-  rm: linha.rm,
-  perfil: linha.perfil,
-  criadoEm: linha.criado_em,
-});
-
+// O cadastro público é exclusivo para alunos. Contas de Professor,
+// Coordenador e Secretaria são criadas pela gestão (ver routes/usuarios.js);
+// a conta Admin é criada pelas variáveis de ambiente.
 const esquemaCadastro = z.object({
-  nome: z.string({ error: 'Informe seu nome.' }).trim().min(2, 'Informe seu nome completo.').max(120, 'Nome muito longo.'),
-  email: z.string({ error: 'Informe seu e-mail.' }).trim().toLowerCase().pipe(z.email('Informe um e-mail válido.')).pipe(z.string().max(160)),
-  rm: z
-    .string()
-    .trim()
-    .regex(/^\d{3,20}$/, 'O RM deve conter apenas números.')
-    .optional()
-    .or(z.literal('').transform(() => undefined))
-    .nullable(),
-  perfil: z.enum(PERFIS, { error: 'Perfil inválido.' }),
-  senha: z.string({ error: 'Informe uma senha.' }).min(6, 'A senha deve ter pelo menos 6 caracteres.').max(72, 'A senha deve ter no máximo 72 caracteres.'),
+  nome: v.nome,
+  email: v.email,
+  rm: z.string({ error: 'Informe seu RM.' }).pipe(v.rm),
+  turmaId: v.turmaId,
+  senha: v.senha,
 });
 
 const esquemaLogin = z.object({
@@ -48,29 +35,38 @@ const limitador = rateLimit({
   skip: () => process.env.NODE_ENV === 'test',
 });
 
+export async function verificarDuplicidade(email, rm, ignorarId = null) {
+  const existente = await query(
+    'SELECT email, rm FROM usuarios WHERE (email = $1 OR (rm IS NOT NULL AND rm = $2)) AND id IS DISTINCT FROM $3',
+    [email, rm ?? null, ignorarId],
+  );
+  if (existente.rows.some((linha) => linha.email === email)) throw new ErroHttp(409, 'Este e-mail já está cadastrado.');
+  if (existente.rows.length) throw new ErroHttp(409, 'Este RM já está cadastrado.');
+}
+
 export const rotasAuth = Router();
 
 rotasAuth.post('/cadastro', limitador, async (req, res) => {
   const dados = esquemaCadastro.parse(req.body ?? {});
-
-  const existente = await query('SELECT email, rm FROM usuarios WHERE email = $1 OR (rm IS NOT NULL AND rm = $2)', [dados.email, dados.rm ?? null]);
-  if (existente.rows.some((linha) => linha.email === dados.email)) throw new ErroHttp(409, 'Este e-mail já está cadastrado.');
-  if (existente.rows.length) throw new ErroHttp(409, 'Este RM já está cadastrado.');
+  await buscarTurmas([dados.turmaId]);
+  await verificarDuplicidade(dados.email, dados.rm);
 
   const senhaHash = await bcrypt.hash(dados.senha, 10);
   const { rows } = await query(
-    `INSERT INTO usuarios (nome, email, rm, perfil, senha_hash) VALUES ($1, $2, $3, $4, $5) RETURNING ${COLUNAS_USUARIO}`,
-    [dados.nome, dados.email, dados.rm ?? null, dados.perfil, senhaHash],
+    `INSERT INTO usuarios (nome, email, rm, perfil, turma_id, senha_hash) VALUES ($1, $2, $3, 'Aluno', $4, $5) RETURNING id`,
+    [dados.nome, dados.email, dados.rm, dados.turmaId, senhaHash],
   );
-  const usuario = rows[0];
-  res.status(201).json({ token: gerarToken(usuario), usuario: formatarUsuario(usuario) });
+  const usuario = await carregarUsuario(rows[0].id);
+  res.status(201).json({ token: gerarToken(usuario), usuario });
 });
 
 rotasAuth.post('/login', limitador, async (req, res) => {
   const { login, senha } = esquemaLogin.parse(req.body ?? {});
-  const { rows } = await query(`SELECT ${COLUNAS_USUARIO}, senha_hash FROM usuarios WHERE email = $1 OR rm = $1`, [login]);
-  const usuario = rows[0];
-  const senhaConfere = usuario ? await bcrypt.compare(senha, usuario.senha_hash) : false;
+  const { rows } = await query('SELECT id, ativo, senha_hash FROM usuarios WHERE email = $1 OR rm = $1', [login]);
+  const conta = rows[0];
+  const senhaConfere = conta ? await bcrypt.compare(senha, conta.senha_hash) : false;
   if (!senhaConfere) throw new ErroHttp(401, 'E-mail/RM ou senha incorretos.');
-  res.json({ token: gerarToken(usuario), usuario: formatarUsuario(usuario) });
+  if (!conta.ativo) throw new ErroHttp(403, 'Esta conta foi desativada. Procure a coordenação.');
+  const usuario = await carregarUsuario(conta.id);
+  res.json({ token: gerarToken(usuario), usuario });
 });

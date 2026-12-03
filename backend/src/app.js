@@ -7,6 +7,7 @@ import { ErroHttp, tratarErros } from './errors.js';
 import { rotasAuth } from './routes/auth.js';
 import { rotasUsuarios } from './routes/usuarios.js';
 import { rotasCompromissos } from './routes/compromissos.js';
+import { rotasMeta } from './routes/meta.js';
 
 export const app = express();
 
@@ -28,15 +29,20 @@ app.get('/', (req, res) => res.redirect('/api'));
 app.get('/api', (req, res) => {
   res.json({
     nome: 'Chronetec API',
-    versao: '1.0.0',
+    versao: '2.0.0',
     rotas: [
       'GET  /api/health',
+      'GET  /api/meta',
       'POST /api/auth/cadastro',
       'POST /api/auth/login',
       'GET  /api/usuarios/me',
       'PATCH /api/usuarios/me',
       'DELETE /api/usuarios/me',
-      'GET  /api/compromissos?year=AAAA',
+      'GET  /api/usuarios',
+      'POST /api/usuarios',
+      'GET  /api/usuarios/:id',
+      'PATCH /api/usuarios/:id',
+      'GET  /api/compromissos?year=AAAA&turmaId=N',
       'GET  /api/compromissos/:id',
       'POST /api/compromissos',
       'PUT  /api/compromissos/:id',
@@ -50,6 +56,7 @@ app.get('/api/health', async (req, res) => {
   res.json({ status: 'ok', banco: 'conectado' });
 });
 
+app.use('/api/meta', rotasMeta);
 app.use('/api/auth', rotasAuth);
 app.use('/api/usuarios', rotasUsuarios);
 app.use('/api/compromissos', rotasCompromissos);
