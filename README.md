@@ -47,8 +47,8 @@
 
 | Nome completo | RM | Função principal |
 | :--- | :--- | :--- |
-| **Murilo Monteiro Zanetti** | _a preencher_ | Desenvolvimento full-stack: frontend e design system, backend (API REST), modelagem e persistência dos dados, identidade visual e pipeline de publicação. |
-| **Felipe Torres Gonzalez** | _a preencher_ | Desenvolvimento frontend: construção das telas em React, componentização, responsividade, usabilidade e acessibilidade. |
+| **Murilo Monteiro Zanetti** | 20240330 | Desenvolvimento full-stack: frontend e design system, backend (API REST), modelagem e persistência dos dados, identidade visual e pipeline de publicação. |
+| **Felipe Torres Gonzalez** | 20240304 | Desenvolvimento frontend: construção das telas em React, componentização, responsividade, usabilidade e acessibilidade. |
 
 ---
 
@@ -130,7 +130,6 @@ O desenvolvimento foi incremental, em etapas curtas, com versionamento no GitHub
 | Ferramenta | Como foi empregada |
 | :--- | :--- |
 | **Claude Code (Anthropic)** | Assistente de programação com IA usado no desenvolvimento do backend: apoio na reorganização do repositório em `frontend/` e `backend/`, na escrita da API REST, da modelagem do banco, dos testes automatizados, na integração do frontend com a API e na documentação. Todo o código gerado foi revisado, testado e validado pela equipe. |
-| _a preencher_ | _Descrever aqui outras ferramentas de IA usadas pela equipe (por exemplo, no frontend, na identidade visual ou na pesquisa), se houver._ |
 
 ### 6.3 Demais tecnologias
 
