@@ -68,10 +68,12 @@ Estudantes do ensino médio e técnico convivem com muitas disciplinas e prazos 
 
 A Chronetec oferece um painel digital centralizado, acessível no computador ou no celular, em que:
 
-- cada pessoa cria uma **conta** (aluno, professor ou funcionário) e acessa seu calendário de qualquer dispositivo;
-- o **aluno** registra seus compromissos pessoais (provas, tarefas, prazos e eventos), identificados por cores;
-- **professores e funcionários** podem publicar **compromissos institucionais**, que aparecem automaticamente no calendário de toda a comunidade escolar (por exemplo, uma feira tecnológica ou o prazo de um projeto);
-- os dados ficam guardados em um **banco de dados PostgreSQL** na nuvem, com senhas criptografadas, em vez de ficarem presos ao navegador.
+- o **aluno** cria a própria conta escolhendo curso, período e série, e passa a ver automaticamente os compromissos da sua turma, do seu curso e da escola;
+- **professores** publicam provas, tarefas e prazos apenas para as turmas que lecionam;
+- a **coordenação** de cada curso e período acompanha e gerencia tudo o que é publicado para as suas turmas;
+- a **secretaria** divulga os eventos de toda a escola (feiras, conselhos de classe, festas);
+- qualquer pessoa pode anotar **compromissos pessoais**, que só ela vê;
+- os compromissos são identificados por cores (prova, tarefa, prazo e evento) e os dados ficam em um **banco de dados PostgreSQL** na nuvem, com senhas criptografadas.
 
 ### Público-alvo
 
@@ -80,6 +82,22 @@ A Chronetec oferece um painel digital centralizado, acessível no computador ou 
 | **Estudantes do ensino médio e técnico** | Organização pessoal dos prazos, menos ansiedade antes das provas e consulta rápida pelo celular. |
 | **Professores e coordenadores** | Publicação oficial de datas para todos e visão do volume de avaliações antes de marcar novas entregas. |
 | **Gestão escolar e secretaria** | Divulgação de marcos institucionais, feiras e conselhos de classe. |
+
+### Perfis de acesso e permissões
+
+A escola tem seis cursos técnicos (**DS**, **ADM**, **LOG**, **ELO**, **ELT** e **MEC**) em três períodos (**Integral**, **Tarde** e **Noturno**), cada um com 1ª, 2ª e 3ª série (ano no Integral, módulo nos demais). Isso dá **54 turmas**, já cadastradas no banco. Cada compromisso tem um **alcance**: pessoal, uma ou mais turmas, um curso em um período, ou a escola toda.
+
+| Perfil | Como a conta é criada | O que vê | O que publica | O que pode editar e excluir |
+| :--- | :--- | :--- | :--- | :--- |
+| **Aluno** | Ele mesmo, na tela de cadastro (escolhe curso, período e série). | Sua turma, seu curso no seu período, a escola e os próprios compromissos pessoais. | Somente compromissos pessoais. | Somente os próprios. |
+| **Professor** | Pela coordenação ou pelo Admin, que definem as turmas que leciona. | As turmas que leciona, os cursos dessas turmas, a escola e os próprios pessoais. | Pessoais e para as turmas que leciona. | Somente o que ele mesmo criou (nunca itens da coordenação ou da secretaria). |
+| **Coordenador** | Pelo Admin, que define os cursos e períodos coordenados (ex.: DS Noturno). Cada curso e período pode ter um coordenador diferente. | Tudo dos cursos e períodos que coordena, a escola e os próprios pessoais. | Pessoais, para as turmas e para o curso e período que coordena. | Tudo o que for das suas turmas e cursos, de qualquer autor. Eventos da escola ficam só para leitura. Também cria professores e define as turmas deles. |
+| **Secretaria** | Pelo Admin. | Todos os compromissos institucionais da escola. | Pessoais e eventos para **toda a escola**. | Os eventos da escola e o que ela mesma criou. |
+| **Admin** | Conta única, criada pela própria API a partir das variáveis de ambiente `ADMIN_*`. | Todos os compromissos institucionais. | Qualquer alcance. | Todos os compromissos institucionais; gerencia todas as contas (cria, edita, redefine senha, desativa). |
+
+Compromissos pessoais são sempre privados: nem a coordenação nem o Admin os veem. A **Secretaria** foi criada como perfil próprio para que os eventos gerais da escola tenham um responsável sem dar a ninguém poder sobre os cursos; o **Admin** fica reservado à administração do sistema.
+
+As regras ficam no backend ([`backend/src/permissoes.js`](./backend/src/permissoes.js)): a consulta ao banco já filtra o que cada pessoa pode ver, e a API devolve em cada compromisso o campo `canEdit`, que o frontend usa para mostrar ou esconder os botões de edição.
 
 ---
 
@@ -91,7 +109,7 @@ A Chronetec oferece um painel digital centralizado, acessível no computador ou 
 
 1. Permitir cadastro e login seguros, com senha criptografada e acesso por e-mail ou RM.
 2. Oferecer um calendário anual (e mensal em telas pequenas) com os compromissos destacados por categoria: **prova**, **tarefa**, **prazo** e **evento**.
-3. Permitir que professores e funcionários publiquem compromissos institucionais visíveis para todos os usuários.
+3. Permitir que professores, coordenação e secretaria publiquem compromissos institucionais direcionados (turma, curso e período, ou escola), cada perfil com permissões próprias.
 4. Guardar os dados em um banco de dados na nuvem, para que fiquem disponíveis em qualquer dispositivo.
 5. Garantir uma interface responsiva e acessível (contraste AA, navegação por teclado, HTML semântico).
 6. Disponibilizar a aplicação online, com publicação automatizada a cada atualização do repositório.
@@ -107,10 +125,10 @@ O desenvolvimento foi incremental, em etapas curtas, com versionamento no GitHub
 | **1. Levantamento de necessidades** | Observação da rotina escolar e conversa com estudantes sobre como as datas de provas e entregas são divulgadas. Definição do problema e do público-alvo. |
 | **2. Identidade visual e prototipação** | Criação do nome, do logotipo, da paleta de cores e da tipografia; esboço das telas (landing page, login, cadastro, calendário e perfil). |
 | **3. Frontend** | Implementação das telas em React com Vite, componentização, design system com variáveis CSS, responsividade (de 320 px a 1920 px) e acessibilidade. Primeira publicação no GitHub Pages. |
-| **4. Modelagem do banco de dados** | Definição das entidades `usuarios` e `compromissos`, seus relacionamentos e restrições (unicidade de e-mail e RM, categorias e perfis válidos). |
-| **5. Backend (API REST)** | Implementação da API em Node.js com Express: autenticação com JWT, criptografia de senhas com bcrypt, validação dos dados com Zod, regras de permissão por perfil e tratamento de erros. |
-| **6. Integração** | Substituição do armazenamento local (`localStorage`) pelas chamadas à API; rotas protegidas; mensagens de erro e estados de carregamento. |
-| **7. Testes** | 17 testes de integração automatizados da API (`node:test` + Supertest), executados com PGlite e também contra um PostgreSQL 17 real; teste manual de ponta a ponta no navegador (cadastro, login por RM, criação e exclusão de compromissos, permissões). |
+| **4. Modelagem do banco de dados** | Definição das entidades (cursos, turmas, usuários, vínculos de professores e coordenadores, compromissos e seus alcances), relacionamentos e restrições (unicidade de e-mail e RM, perfis e categorias válidos, um único Admin). |
+| **5. Backend (API REST)** | Implementação da API em Node.js com Express: autenticação com JWT, criptografia de senhas com bcrypt, validação dos dados com Zod, tratamento de erros e regras de visibilidade e edição para os cinco perfis (Aluno, Professor, Coordenador, Secretaria e Admin). |
+| **6. Integração** | Substituição do armazenamento local (`localStorage`) pelas chamadas à API; rotas protegidas; escolha do alcance ao publicar; filtro por turma; tela de gestão de usuários; mensagens de erro e estados de carregamento. |
+| **7. Testes** | 41 testes automatizados da API (`node:test` + Supertest) cobrindo as permissões de cada perfil e a migração do banco, executados com PGlite e também contra PostgreSQL real; teste manual de ponta a ponta no navegador com uma conta de cada perfil, no computador e no celular. |
 | **8. Publicação** | Frontend no GitHub Pages e API na Vercel, com banco PostgreSQL no Neon; integração contínua com GitHub Actions. |
 
 ---
@@ -121,7 +139,7 @@ O desenvolvimento foi incremental, em etapas curtas, com versionamento no GitHub
 
 | Tecnologia | Descrição e uso no projeto |
 | :--- | :--- |
-| **PostgreSQL** | Banco de dados **relacional** (SQL) de código aberto. Guarda os usuários e os compromissos em duas tabelas relacionadas por chave estrangeira, com restrições de integridade (`UNIQUE`, `CHECK`, `ON DELETE CASCADE`) e índices para as consultas por data. |
+| **PostgreSQL** | Banco de dados **relacional** (SQL) de código aberto. Guarda cursos, turmas, usuários, vínculos e compromissos em tabelas relacionadas por chaves estrangeiras, com restrições de integridade (`UNIQUE`, `CHECK`, `ON DELETE CASCADE`) e índices para as consultas por data e por turma. |
 | **Neon** | Serviço de PostgreSQL gerenciado e *serverless* na nuvem (plano gratuito), usado em produção. Integra-se diretamente à Vercel. |
 | **PGlite** | PostgreSQL compilado para WebAssembly que roda dentro do Node.js. Usado no desenvolvimento local e nos testes automatizados, sem precisar instalar um servidor de banco. |
 
@@ -163,7 +181,16 @@ O desenvolvimento foi incremental, em etapas curtas, com versionamento no GitHub
 | **Verificação de funcionamento da API e do banco** | [https://chronetec-github-io.vercel.app/api/health](https://chronetec-github-io.vercel.app/api/health) |
 | **Repositório** | [https://github.com/Chronetec/Chronetec.github.io](https://github.com/Chronetec/Chronetec.github.io) |
 
-Para avaliar, basta acessar a aplicação, clicar em **Criar conta** e escolher um perfil. Com o perfil **Professor** ou **Funcionário** é possível publicar compromissos institucionais, que aparecem para qualquer aluno cadastrado.
+**Como avaliar:** qualquer pessoa pode clicar em **Criar conta** e se cadastrar como aluno. Para ver os demais perfis, há contas de demonstração (a senha é entregue à parte, junto com o projeto):
+
+| Perfil | E-mail de acesso | O que observar |
+| :--- | :--- | :--- |
+| Aluno (1º DS Noturno) | `aluno.demo@chronetec.app` | Vê a prova e a entrega da turma, o TCC do curso e os eventos da escola; só publica compromissos pessoais. |
+| Professor (1º e 2º DS Noturno, 1º ADM Integral) | `professor.demo@chronetec.app` | Publica para as suas turmas; o TCC da coordenação aparece como "Somente leitura". |
+| Coordenador (DS Noturno) | `coordenador.demo@chronetec.app` | Edita qualquer item das turmas de DS Noturno e, em **Gestão**, cria professores e define as turmas deles. |
+| Secretaria | `secretaria.demo@chronetec.app` | Publica e edita eventos para toda a escola. |
+
+As contas são criadas pelo script `npm run seed:demo` (ver a seção 11).
 
 ### 7.2 Plataformas de hospedagem (deploy)
 
@@ -194,7 +221,7 @@ Para avaliar, basta acessar a aplicação, clicar em **Criar conta** e escolher 
         │
         │  conexão TLS (driver pg)
         ▼
- Neon ── PostgreSQL gerenciado na nuvem (tabelas usuarios e compromissos)
+ Neon ── PostgreSQL gerenciado na nuvem (turmas, usuários, vínculos e compromissos)
 ```
 
 - **Frontend:** site estático servido pela CDN do GitHub Pages; o roteamento das páginas é feito no navegador (SPA), com `public/404.html` resolvendo links diretos como `/login`.
@@ -219,6 +246,7 @@ Para avaliar, basta acessar a aplicação, clicar em **Criar conta** e escolher 
 | `JWT_SECRET` | Vercel (backend) | Segredo para assinar os tokens de login. Obrigatória em produção. |
 | `CORS_ORIGIN` | Vercel (backend) | Origens permitidas, separadas por vírgula. Ex.: `https://chronetec.github.io`. |
 | `JWT_EXPIRES_IN` | Vercel (backend, opcional) | Validade do token (padrão `7d`). |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NOME` | Vercel (backend) | Dados da conta Admin única, criada automaticamente se ainda não existir. Senha com pelo menos 10 caracteres. Nunca ficam no repositório. |
 | `VITE_API_URL` | `frontend/.env.production` | Endereço público da API usado no build do frontend. |
 
 ---
@@ -239,11 +267,13 @@ Chronetec.github.io/
 │       ├── main.jsx / App.jsx      # Entrada e rotas (React Router)
 │       ├── index.css               # Tokens da identidade visual
 │       ├── services/api.js         # Cliente HTTP da API e controle da sessão (token)
+│       ├── services/escola.js      # Categorias, alcances e textos dos perfis
 │       └── components/
 │           ├── Welcome/            # Landing page
-│           ├── Login/ Cadastro/    # Autenticação
-│           ├── Home/               # Calendário acadêmico
-│           ├── Perfil/             # Dados da conta
+│           ├── Login/ Cadastro/    # Autenticação (cadastro de aluno com curso, período e série)
+│           ├── Home/               # Calendário acadêmico, publicação por alcance e filtro por turma
+│           ├── Perfil/             # Dados da conta, turma e troca de senha
+│           ├── Gestao/             # Gestão de usuários (Admin e coordenação)
 │           ├── RotaProtegida.jsx   # Bloqueia páginas para quem não fez login
 │           └── icons/UiIcons.jsx   # Ícones SVG (nenhum emoji)
 ├── backend/                        # API REST (Node.js + Express)
@@ -255,12 +285,18 @@ Chronetec.github.io/
 │   │   ├── server.js               # Servidor HTTP para execução local
 │   │   ├── config.js               # Leitura das variáveis de ambiente
 │   │   ├── errors.js               # Erros HTTP e respostas padronizadas
+│   │   ├── permissoes.js           # Regras de visibilidade e edição de cada perfil
+│   │   ├── dominio.js              # Cursos, períodos, séries, perfis e alcances
+│   │   ├── turmas.js / usuarios.js # Consultas de turmas e de usuários com seus vínculos
+│   │   ├── validacao.js            # Esquemas Zod compartilhados
+│   │   ├── admin.js                # Cria a conta Admin a partir das variáveis ADMIN_*
 │   │   ├── middleware/auth.js      # Geração e verificação do JWT
-│   │   ├── routes/                 # auth.js, usuarios.js, compromissos.js
+│   │   ├── routes/                 # auth.js, usuarios.js, compromissos.js, meta.js
 │   │   └── db/
-│   │       ├── index.js            # Conexão (PostgreSQL/Neon ou PGlite)
-│   │       └── schema.sql          # Criação das tabelas e índices
-│   └── test/api.test.js            # Testes de integração da API
+│   │       ├── index.js            # Conexão (PostgreSQL/Neon ou PGlite) e migração
+│   │       └── schema.sql          # Criação das tabelas, índices e das 54 turmas
+│   ├── scripts/seed-demo.js        # Contas e compromissos de demonstração
+│   └── test/                       # Testes da API e da migração do banco
 ├── .github/workflows/
 │   ├── deploy-pages.yml            # Build e publicação do frontend
 │   └── backend-ci.yml              # Testes automáticos do backend
@@ -272,25 +308,40 @@ Chronetec.github.io/
 
 ## 9. Banco de dados
 
-Modelo relacional com duas tabelas:
+Modelo relacional (versão 2):
 
 ```
-usuarios                                compromissos
-─────────────────────────────           ─────────────────────────────────────
-id           SERIAL  PK        1 ──┐    id             SERIAL  PK
-nome         VARCHAR(120)          │    usuario_id     INTEGER FK → usuarios.id
-email        VARCHAR(160) UNIQUE   └──N titulo         VARCHAR(120)
-rm           VARCHAR(20)  UNIQUE        tipo           'evento' | 'tarefa' | 'prova' | 'prazo'
-perfil       'Aluno' | 'Professor'      data           DATE
-             | 'Funcionário'            horario        TIME (opcional)
-senha_hash   VARCHAR(100) (bcrypt)      descricao      VARCHAR(1000)
-criado_em    TIMESTAMPTZ                institucional  BOOLEAN
-                                        criado_em      TIMESTAMPTZ
+cursos (sigla PK, nome) ───────────────┐
+   │ 1:N                               │
+turmas (id PK, curso FK, periodo,      │
+        serie 1–3, UNIQUE)             │
+   │ 1:N (alunos)        N:N            │ 1:N
+usuarios ──────────── professor_turmas  coordenacoes
+  id PK, nome, email UNIQUE,            (usuario_id FK, curso FK, periodo)
+  rm UNIQUE, perfil, turma_id FK,
+  ativo, senha_hash (bcrypt),
+  criado_por FK, criado_em
+   │ 1:N (autor)
+compromissos ─────────── compromisso_turmas (N:N com turmas)
+  id PK, autor_id FK, escopo ('pessoal' | 'turma' | 'curso' | 'escola'),
+  curso, periodo (só no escopo 'curso'), titulo,
+  tipo ('evento' | 'tarefa' | 'prova' | 'prazo'), data, horario,
+  descricao, criado_em, atualizado_em, atualizado_por FK
 ```
 
-- Um usuário possui vários compromissos (1:N). Ao excluir a conta, seus compromissos são excluídos (`ON DELETE CASCADE`).
-- Compromissos com `institucional = true` são visíveis para todos os usuários; os demais, apenas para o autor.
-- Somente usuários com perfil **Professor** ou **Funcionário** podem criar compromissos institucionais, e só o autor pode alterá-los ou excluí-los.
+| Tabela | Finalidade |
+| :--- | :--- |
+| `cursos` | Os seis cursos técnicos (DS, ADM, LOG, ELO, ELT, MEC). |
+| `turmas` | As 54 turmas (curso × período × série), criadas automaticamente. |
+| `usuarios` | Contas dos cinco perfis. Todo aluno tem uma turma (`CHECK`); um índice único parcial garante **no máximo um Admin**. |
+| `professor_turmas` | Turmas que cada professor leciona. |
+| `coordenacoes` | Cursos e períodos de cada coordenador (cada combinação pode ter um coordenador diferente). |
+| `compromissos` | Os compromissos, com o alcance (`escopo`). `CHECK`s garantem que curso e período só existam no escopo `curso`. |
+| `compromisso_turmas` | Turmas que recebem um compromisso de escopo `turma` (pode ser mais de uma). |
+| `schema_versao` | Versão do esquema, usada na migração automática. |
+
+- Ao excluir a própria conta (só alunos podem), os compromissos pessoais vão junto. Contas da equipe são **desativadas** (`ativo = false`) em vez de excluídas, para preservar o que publicaram.
+- A API cria e atualiza as tabelas sozinha ao iniciar. Um banco da versão 1 (com as antigas tabelas `usuarios` e `compromissos`) é recriado no modelo novo; a operação roda dentro de uma transação protegida por *advisory lock*, para que duas instâncias da Vercel não migrem ao mesmo tempo.
 - O script completo está em [`backend/src/db/schema.sql`](./backend/src/db/schema.sql).
 
 ---
@@ -302,16 +353,23 @@ Base: `https://chronetec-github-io.vercel.app/api`. Todas as respostas são JSON
 | Método | Rota | Descrição |
 | :--- | :--- | :--- |
 | `GET` | `/api/health` | Verifica se a API e o banco estão no ar. |
-| `POST` | `/api/auth/cadastro` | Cria a conta. Corpo: `nome`, `email`, `rm` (opcional), `perfil`, `senha`. Retorna `token` e `usuario`. |
+| `GET` | `/api/meta` | Cursos, períodos, séries, turmas, categorias, perfis e alcances (usado nos formulários). |
+| `POST` | `/api/auth/cadastro` | Cria uma conta de **aluno**. Corpo: `nome`, `email`, `rm`, `turmaId`, `senha`. Retorna `token` e `usuario`. |
 | `POST` | `/api/auth/login` | Login com e-mail **ou** RM. Corpo: `login`, `senha`. Retorna `token` e `usuario`. |
-| `GET` 🔒 | `/api/usuarios/me` | Dados do usuário logado. |
-| `PATCH` 🔒 | `/api/usuarios/me` | Altera o nome. Corpo: `nome`. |
-| `DELETE` 🔒 | `/api/usuarios/me` | Exclui a conta e seus compromissos. |
-| `GET` 🔒 | `/api/compromissos?year=2026` | Compromissos pessoais + institucionais do ano (também aceita `from` e `to`). |
+| `GET` 🔒 | `/api/usuarios/me` | Dados do usuário logado e suas `permissoes` (alcances, turmas e coordenações em que pode publicar, perfis que pode criar). |
+| `PATCH` 🔒 | `/api/usuarios/me` | Altera o nome, a turma (aluno) ou a senha (`senhaAtual` + `novaSenha`). |
+| `DELETE` 🔒 | `/api/usuarios/me` | Exclui a conta e os compromissos pessoais (somente alunos). |
+| `GET` 🔒 | `/api/usuarios?perfil=&busca=` | Gestão: lista as contas que o usuário gerencia (Admin: todas; coordenador: professores e alunos dos seus cursos). |
+| `GET` 🔒 | `/api/usuarios/:id` | Gestão: uma conta com seus vínculos. |
+| `POST` 🔒 | `/api/usuarios` | Gestão: cria conta. Admin cria Aluno, Professor, Coordenador e Secretaria; coordenador cria Professor. Corpo: `nome`, `email`, `rm`, `perfil`, `senha`, `turmaId`, `turmaIds`, `coordenacoes`. |
+| `PATCH` 🔒 | `/api/usuarios/:id` | Gestão: altera a conta (Admin: todos os campos, inclusive `ativo` e senha; coordenador: só as turmas dos professores, dentro dos seus cursos). |
+| `GET` 🔒 | `/api/compromissos?year=2026&turmaId=` | Compromissos visíveis para o usuário no ano (também aceita `from` e `to`; `turmaId` filtra por turma). |
 | `GET` 🔒 | `/api/compromissos/:id` | Um compromisso. |
-| `POST` 🔒 | `/api/compromissos` | Cria. Corpo: `title`, `type`, `date` (AAAA-MM-DD), `time` (HH:MM, opcional), `description`, `institutional`. |
-| `PUT` 🔒 | `/api/compromissos/:id` | Altera (somente o autor). |
-| `DELETE` 🔒 | `/api/compromissos/:id` | Exclui (somente o autor). |
+| `POST` 🔒 | `/api/compromissos` | Cria. Corpo: `title`, `type`, `date` (AAAA-MM-DD), `time` (HH:MM, opcional), `description`, `scope` (`pessoal`, `turma`, `curso` ou `escola`), `turmaIds` (escopo turma), `course` e `period` (escopo curso). |
+| `PUT` 🔒 | `/api/compromissos/:id` | Altera, se o perfil tiver permissão. |
+| `DELETE` 🔒 | `/api/compromissos/:id` | Exclui, se o perfil tiver permissão. |
+
+Cada compromisso devolvido traz `scope`, `turmas`, `course`, `period`, `author`, `mine` e `canEdit`. Tentativas fora da permissão do perfil recebem `403`, e compromissos que o usuário não pode ver recebem `404`.
 
 Exemplo:
 
@@ -356,6 +414,14 @@ npm run build     # build de produção do frontend
 
 Para usar um PostgreSQL de verdade localmente, defina `DATABASE_URL` em `backend/.env`.
 
+**Contas para testar cada perfil.** Defina em `backend/.env` as variáveis `ADMIN_EMAIL`, `ADMIN_PASSWORD` e `ADMIN_NOME` (a conta Admin é criada ao iniciar a API) e `DEMO_PASSWORD`. Depois rode:
+
+```bash
+npm --prefix backend run seed:demo
+```
+
+O script cria as contas de demonstração de Secretaria, Coordenador (DS Noturno), Professor e Aluno (1º DS Noturno), todas com a senha de `DEMO_PASSWORD`, e alguns compromissos de exemplo. Pode ser executado mais de uma vez. Para criar as mesmas contas no banco de produção, rode-o com a `DATABASE_URL` do Neon definida.
+
 ---
 
 ## 12. Como publicar (deploy)
@@ -367,7 +433,8 @@ Para usar um PostgreSQL de verdade localmente, defina `DATABASE_URL` em `backend
 3. Em **Storage → Neon (Postgres)**, crie um banco e conecte-o ao projeto (isso cria a variável `DATABASE_URL`).
 4. Em **Settings → Environment Variables**, adicione:
    - `JWT_SECRET`: um texto aleatório longo (gere com `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`);
-   - `CORS_ORIGIN`: `https://chronetec.github.io`.
+   - `CORS_ORIGIN`: `https://chronetec.github.io`;
+   - `ADMIN_EMAIL`, `ADMIN_PASSWORD` (mínimo 10 caracteres) e `ADMIN_NOME`: dados da conta Admin.
 5. Faça o deploy e confira `https://<seu-projeto>.vercel.app/api/health`.
 6. Se o domínio de produção (Settings → Domains) for diferente de `chronetec-github-io.vercel.app`, atualize `VITE_API_URL` em `frontend/.env.production` e os links deste README.
 
