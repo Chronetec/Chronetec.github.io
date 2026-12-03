@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://chronetec.github.io/"><strong>Acessar a aplicação »</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://chronetec-api.vercel.app/api"><strong>API »</strong></a>
+  <a href="https://chronetec-github-io.vercel.app/api"><strong>API »</strong></a>
 </p>
 
 ---
@@ -160,8 +160,8 @@ O desenvolvimento foi incremental, em etapas curtas, com versionamento no GitHub
 | Item | Endereço |
 | :--- | :--- |
 | **Aplicação (frontend)** | [https://chronetec.github.io/](https://chronetec.github.io/) |
-| **API (backend)** | [https://chronetec-api.vercel.app/api](https://chronetec-api.vercel.app/api) |
-| **Verificação de funcionamento da API e do banco** | [https://chronetec-api.vercel.app/api/health](https://chronetec-api.vercel.app/api/health) |
+| **API (backend)** | [https://chronetec-github-io.vercel.app/api](https://chronetec-github-io.vercel.app/api) |
+| **Verificação de funcionamento da API e do banco** | [https://chronetec-github-io.vercel.app/api/health](https://chronetec-github-io.vercel.app/api/health) |
 | **Repositório** | [https://github.com/Chronetec/Chronetec.github.io](https://github.com/Chronetec/Chronetec.github.io) |
 
 Para avaliar, basta acessar a aplicação, clicar em **Criar conta** e escolher um perfil. Com o perfil **Professor** ou **Funcionário** é possível publicar compromissos institucionais, que aparecem para qualquer aluno cadastrado.
@@ -298,7 +298,7 @@ criado_em    TIMESTAMPTZ                institucional  BOOLEAN
 
 ## 10. API REST
 
-Base: `https://chronetec-api.vercel.app/api`. Todas as respostas são JSON; erros vêm no formato `{ "erro": "mensagem" }`. As rotas marcadas com 🔒 exigem o cabeçalho `Authorization: Bearer <token>`.
+Base: `https://chronetec-github-io.vercel.app/api`. Todas as respostas são JSON; erros vêm no formato `{ "erro": "mensagem" }`. As rotas marcadas com 🔒 exigem o cabeçalho `Authorization: Bearer <token>`.
 
 | Método | Rota | Descrição |
 | :--- | :--- | :--- |
@@ -317,7 +317,7 @@ Base: `https://chronetec-api.vercel.app/api`. Todas as respostas são JSON; erro
 Exemplo:
 
 ```bash
-curl -X POST https://chronetec-api.vercel.app/api/auth/login \
+curl -X POST https://chronetec-github-io.vercel.app/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"login":"seuemail@etec.sp.gov.br","senha":"sua-senha"}'
 ```
@@ -364,13 +364,13 @@ Para usar um PostgreSQL de verdade localmente, defina `DATABASE_URL` em `backend
 ### Backend na Vercel + banco no Neon
 
 1. Em [vercel.com](https://vercel.com), crie um projeto importando o repositório `Chronetec/Chronetec.github.io`.
-2. Em **Root Directory**, escolha `backend`. Nome do projeto: `chronetec-api`. Framework: **Other**.
+2. Em **Root Directory**, escolha `backend`. Nome do projeto: `chronetec-github-io`. Framework: **Other**.
 3. Em **Storage → Neon (Postgres)**, crie um banco e conecte-o ao projeto (isso cria a variável `DATABASE_URL`).
 4. Em **Settings → Environment Variables**, adicione:
    - `JWT_SECRET`: um texto aleatório longo (gere com `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`);
    - `CORS_ORIGIN`: `https://chronetec.github.io`.
 5. Faça o deploy e confira `https://<seu-projeto>.vercel.app/api/health`.
-6. Se o domínio gerado for diferente de `chronetec-api.vercel.app`, atualize `VITE_API_URL` em `frontend/.env.production` e os links deste README.
+6. Se o domínio de produção (Settings → Domains) for diferente de `chronetec-github-io.vercel.app`, atualize `VITE_API_URL` em `frontend/.env.production` e os links deste README.
 
 ### Frontend no GitHub Pages
 
