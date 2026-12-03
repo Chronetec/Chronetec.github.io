@@ -21,6 +21,11 @@ async function criarCliente() {
     return { query: (texto, parametros) => pool.query(texto, parametros), fechar: () => pool.end() };
   }
 
+  // Na Vercel o banco embutido perderia os dados a cada execução: exige o Neon.
+  if (process.env.VERCEL) {
+    throw new Error('DATABASE_URL não configurada: conecte o banco Neon ao projeto na Vercel.');
+  }
+
   const { PGlite } = await import('@electric-sql/pglite');
   // PGLITE_DIR guarda os dados em disco; sem ele o banco vive só na memória.
   const banco = new PGlite(process.env.PGLITE_DIR || undefined);
