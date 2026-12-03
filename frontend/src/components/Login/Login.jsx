@@ -2,6 +2,7 @@ import { CheckIcon, ArrowLeftIcon, ArrowRightIcon, MailIcon, LockIcon } from '..
 import './Login.css';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { api, sessao } from '../../services/api';
 
 const Logo = ({ onClick }) => <button className="auth-logo" onClick={onClick}><img src={`${import.meta.env.BASE_URL}chronetec-mark.svg`} alt="" /><span>Chronetec</span></button>;
 
@@ -9,11 +10,22 @@ const Login = () => {
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({ email: '', senha: '' });
+  const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
+  const [enviando, setEnviando] = useState(false);
 
-  const handleLogin = (event) => {
+  const handleLogin = async (event) => {
     event.preventDefault();
-    localStorage.setItem('usuario', JSON.stringify({ nome: 'Aluno Teste', tipo: 'Aluno', email: form.email || 'aluno@aluno.cps.sp.gov.br', rm: '123456' }));
-    navigate('/home');
+    setError('');
+    setEnviando(true);
+    try {
+      sessao.salvar(await api.entrar(form.email.trim(), form.senha));
+      navigate('/home');
+    } catch (erro) {
+      setError(erro.message);
+    } finally {
+      setEnviando(false);
+    }
   };
 
   return (
@@ -46,16 +58,18 @@ const Login = () => {
             <input id="login-email" autoComplete="username" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="seuemail@etec.sp.gov.br" />
           </div>
 
-          <div className="label-row"><label className="field-label" htmlFor="login-password">Senha</label><button type="button">Esqueci minha senha</button></div>
+          <div className="label-row"><label className="field-label" htmlFor="login-password">Senha</label><button type="button" onClick={() => setAviso('Para redefinir sua senha, procure a secretaria da Etec ou escreva para chronetec@gmail.com.')}>Esqueci minha senha</button></div>
           <div className="auth-field">
             <span className="field-icon"><LockIcon size={15} /></span>
             <input id="login-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required value={form.senha} onChange={(e) => setForm({ ...form, senha: e.target.value })} placeholder="Digite sua senha" />
             <button type="button" className="show-password" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}>{showPassword ? 'Ocultar' : 'Mostrar'}</button>
           </div>
 
-          <button className="auth-submit" type="submit">Entrar <ArrowRightIcon size={16} /></button>
+          {error && <p className="form-error" role="alert">{error}</p>}
+          {aviso && <p className="form-info" role="status">{aviso}</p>}
+          <button className="auth-submit" type="submit" disabled={enviando}>{enviando ? 'Entrando...' : <>Entrar <ArrowRightIcon size={16} /></>}</button>
           <div className="auth-divider"><span>ou continue com</span></div>
-          <button className="google-button" type="button"><b>G</b> Conta Google</button>
+          <button className="google-button" type="button" onClick={() => setAviso('O login com Conta Google estará disponível em uma próxima versão. Use seu e-mail ou RM.')}><b>G</b> Conta Google</button>
           <p className="auth-switch">Ainda não tem uma conta? <button type="button" onClick={() => navigate('/cadastro')}>Criar conta</button></p>
         </form>
       </section>

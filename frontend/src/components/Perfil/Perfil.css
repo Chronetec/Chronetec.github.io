@@ -25,3 +25,4 @@
   /* Mantém o ícone visível mesmo com o rótulo reduzido a zero. */
   .back-dashboard svg { font-size: 15px; }
 }
+.profile-card .form-error { margin: 0 0 14px; color: #cf4a52; font-size: 12px; font-weight: 700; }

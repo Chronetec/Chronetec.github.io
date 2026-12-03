@@ -25,3 +25,12 @@ dist-ssr
 
 PLANEJAMENTO.md
 PLANEJAMENTO_BACKEND.md
+
+# Variáveis de ambiente e dados locais do backend
+.env
+.env.*
+!.env.example
+# Configuração pública do build do frontend (não contém segredos)
+!frontend/.env.production
+.pglite
+.vercel

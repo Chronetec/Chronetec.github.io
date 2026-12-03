@@ -46,6 +46,9 @@
 .signup-form-panel { padding-top: 65px; }.signup-card { width: min(520px, 100%); }.signup-card .form-intro { margin-bottom: 17px; }
 .field-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }.field-columns .auth-field { padding-left: 12px; }
 .form-error { margin: 10px 0 -10px; color: #cf4a52; font-size: 11px; font-weight: 700; }
+.form-info { margin: 10px 0 -10px; color: #4b5563; font-size: 11px; font-weight: 600; line-height: 1.5; }
+.field-optional { color: #9ca7b5; font-weight: 500; text-transform: none; letter-spacing: 0; }
+.auth-submit:disabled { opacity: .7; cursor: wait; transform: none; }
 
 @media (max-width: 830px) {
   .auth-page { grid-template-columns: 1fr; }.auth-brand-panel { display: none; }.auth-form-panel { padding: 100px 22px 45px; }.back-link { top: 28px; left: 20px; }

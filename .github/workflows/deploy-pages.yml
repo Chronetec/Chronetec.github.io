@@ -1,8 +1,11 @@
-name: Publicar Chronetec no GitHub Pages
+name: Publicar frontend no GitHub Pages
 
 on:
   push:
     branches: [main]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
 
 permissions:
@@ -13,6 +16,10 @@ permissions:
 concurrency:
   group: pages
   cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: frontend
 
 jobs:
   deploy:
@@ -28,11 +35,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - name: Instalar dependências
         run: npm ci
       # Contorna a omissão de dependências opcionais de outra plataforma no package-lock do npm.
       - name: Instalar bindings de build para Linux
         run: npm install --no-save @rolldown/binding-linux-x64-gnu@1.0.0 lightningcss-linux-x64-gnu@1.32.0
+      - name: Verificar o código (ESLint)
+        run: npm run lint
+      # O endereço da API vem de frontend/.env.production (VITE_API_URL).
       - name: Gerar versão de produção
         run: npm run build
       - name: Configurar GitHub Pages
@@ -40,7 +51,7 @@ jobs:
       - name: Enviar arquivos compilados
         uses: actions/upload-pages-artifact@v4
         with:
-          path: ./dist
+          path: ./frontend/dist
       - name: Publicar
         id: deployment
         uses: actions/deploy-pages@v4
