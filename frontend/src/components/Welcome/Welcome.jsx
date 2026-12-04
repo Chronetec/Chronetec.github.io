@@ -660,7 +660,7 @@ const Welcome = () => {
         </div>
         <div className="footer-bottom">
           <div className="footer-legal">
-            <p><strong>© {new Date().getFullYear()} Chronetec.</strong> Projeto acadêmico de Programação Web III (AMS).</p>
+            <p><strong>© {new Date().getFullYear()} Chronetec.</strong> Projeto acadêmico.</p>
             <p>Etec Bento Quirino · Campinas/SP</p>
           </div>
           <div className="footer-extra">
