@@ -1,0 +1,19 @@
+.dialogo-fundo { position: fixed; inset: 0; z-index: 200; padding: 18px; display: grid; place-items: center; background: var(--overlay); backdrop-filter: blur(3px); }
+.dialogo { width: min(420px, 100%); padding: 24px; border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); animation: dialogo-entra .16s ease-out; }
+.dialogo:focus { outline: none; }
+.dialogo h2 { margin: 0 0 8px; font-size: 19px; }
+.dialogo p { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.55; }
+.dialogo-acoes { margin-top: 22px; display: flex; justify-content: flex-end; gap: 8px; }
+.dialogo-acoes button { min-height: 42px; padding: 0 16px; border: 0; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; }
+.dialogo-acoes .secundario { color: var(--text-2); background: var(--surface-muted); }
+.dialogo-acoes .primario { color: white; background: var(--primary); }
+.dialogo-acoes .perigo { color: white; background: #c2414b; }
+.dialogo-acoes button:disabled { opacity: .7; cursor: wait; }
+@keyframes dialogo-entra { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+
+.aviso-regiao { position: fixed; left: 50%; bottom: 24px; z-index: 300; transform: translateX(-50%); pointer-events: none; }
+.aviso { padding: 12px 18px; display: inline-flex; align-items: center; gap: 9px; border-radius: 12px; color: white; background: #132238; box-shadow: var(--shadow-lg); font-size: 14px; font-weight: 700; white-space: nowrap; animation: aviso-entra .2s ease-out; }
+.aviso svg { color: var(--mint); }
+:root[data-theme='dark'] .aviso { color: #132238; background: #e9eef6; }
+:root[data-theme='dark'] .aviso svg { color: #12765a; }
+@keyframes aviso-entra { from { opacity: 0; transform: translateY(10px); } }

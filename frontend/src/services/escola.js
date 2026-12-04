@@ -50,3 +50,17 @@ export function agruparTurmas(turmas) {
 }
 
 export const nomeDoCurso = (cursos, sigla) => cursos?.find((curso) => curso.sigla === sigla)?.nome ?? sigla;
+
+// O compromisso "item" atinge o mesmo público que um novo compromisso com o
+// alcance "alvo"? Usado para avisar sobre provas e eventos no mesmo dia.
+// alvo: { scope, turmas: [{ id, curso, periodo }], course, period }
+export function afetaMesmoPublico(item, alvo) {
+  if (item.scope === 'pessoal' || alvo.scope === 'pessoal') return false;
+  if (alvo.scope === 'escola' || item.scope === 'escola') return true;
+  const grupos = new Set(alvo.scope === 'curso'
+    ? [`${alvo.course}|${alvo.period}`]
+    : alvo.turmas.map((t) => `${t.curso}|${t.periodo}`));
+  if (item.scope === 'curso') return grupos.has(`${item.course}|${item.period}`);
+  const ids = new Set(alvo.scope === 'turma' ? alvo.turmas.map((t) => t.id) : []);
+  return (item.turmas ?? []).some((t) => ids.has(t.id) || (alvo.scope === 'curso' && grupos.has(`${t.curso}|${t.periodo}`)));
+}

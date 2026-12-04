@@ -1,11 +1,15 @@
-import { SparkleIcon, MenuIcon, GridIcon, PlusIcon, UserIcon, LogoutIcon, CloseIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, EditIcon, ListIcon } from '../icons/UiIcons';
+import { SparkleIcon, MenuIcon, GridIcon, PlusIcon, UserIcon, LogoutIcon, CloseIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, EditIcon, ListIcon, AlertIcon } from '../icons/UiIcons';
+import Confirmacao from '../Dialogo/Confirmacao';
+import Aviso from '../Dialogo/Aviso';
+import { useModal } from '../../hooks/useModal';
+import { useAviso } from '../../hooks/useAviso';
 import LogoChronetec from '../LogoChronetec';
 import TemaToggle from '../TemaToggle';
 import Agenda from './Agenda';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, sessao } from '../../services/api';
-import { ESCOPOS, TIPOS, agruparTurmas, alcance } from '../../services/escola';
+import { ESCOPOS, TIPOS, afetaMesmoPublico, agruparTurmas, alcance } from '../../services/escola';
 import './Home.css';
 
 const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -40,6 +44,11 @@ export default function Home({ modo = 'calendario' }) {
   const [saving, setSaving] = useState(false);
   const [modalError, setModalError] = useState('');
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [confirmando, setConfirmando] = useState(null);
+  const [excluindo, setExcluindo] = useState(false);
+  const [diaDoForm, setDiaDoForm] = useState({ data: '', itens: [] });
+  const [aviso, mostrarAviso] = useAviso();
+  const modalRef = useRef(null);
 
   const permissoes = user.permissoes ?? { escopos: ['pessoal'], turmas: [], coordenacoes: [] };
   const requestKey = `${modo}|${year}|${turmaFilter}|${reloadKey}`;
@@ -191,6 +200,7 @@ export default function Home({ modo = 'calendario' }) {
         const lista = noPeriodo(salvo.date) ? [...outros, salvo] : outros;
         return lista.sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
       });
+      mostrarAviso(editingId ? 'Alterações salvas.' : 'Compromisso salvo.');
       setEditingId(null);
       setForm(emptyForm(selectedDate));
     } catch (erro) {
@@ -201,18 +211,47 @@ export default function Home({ modo = 'calendario' }) {
   };
 
   const removeEvent = async (item) => {
-    if (!item.mine && !window.confirm(`Excluir "${item.title}"? Ele sumirá do calendário de todos que o veem.`)) return;
     setModalError('');
+    setExcluindo(true);
     try {
       await api.excluirCompromisso(item.id);
       setEvents((current) => current.filter((event) => event.id !== item.id));
       if (editingId === item.id) cancelEdit();
+      mostrarAviso('Compromisso excluído.');
     } catch (erro) {
       handleApiError(erro);
+    } finally {
+      setExcluindo(false);
+      setConfirmando(null);
     }
   };
 
+  // Compromissos pessoais da própria pessoa saem direto; os demais pedem confirmação.
+  const pedirExclusao = (item) => (item.mine && item.scope === 'pessoal' ? removeEvent(item) : setConfirmando(item));
+
   const closeModal = () => { setSelectedDate(''); setEditingId(null); setModalError(''); };
+  useModal(modalRef, closeModal, Boolean(selectedDate));
+
+  // Aviso de conflito: outros compromissos no mesmo dia para o mesmo público
+  // (ex.: prova marcada no dia de uma palestra da escola).
+  const precisaConflitos = Boolean(selectedDate) && Boolean(form.date) && form.scope !== 'pessoal';
+  useEffect(() => {
+    if (!precisaConflitos) return undefined;
+    let ativo = true;
+    api.listarPeriodo(form.date, form.date)
+      .then((itens) => { if (ativo) setDiaDoForm({ data: form.date, itens }); })
+      .catch(() => {});
+    return () => { ativo = false; };
+  }, [precisaConflitos, form.date, events]);
+
+  const conflitos = useMemo(() => {
+    if (!precisaConflitos || diaDoForm.data !== form.date) return [];
+    const turmasConhecidas = new Map([...(meta?.turmas ?? []), ...(permissoes.turmas ?? [])].map((turma) => [turma.id, turma]));
+    const [course, period] = form.coordenacao.split('|');
+    const alvo = { scope: form.scope, turmas: form.turmaIds.map((id) => turmasConhecidas.get(id)).filter(Boolean), course, period };
+    return diaDoForm.itens.filter((item) => item.id !== editingId && afetaMesmoPublico(item, alvo));
+  }, [precisaConflitos, diaDoForm, form.date, form.scope, form.turmaIds, form.coordenacao, meta, permissoes.turmas, editingId]);
+  const conflitoComProva = conflitos.some((item) => item.type === 'prova') || (form.type === 'prova' && conflitos.length > 0);
   const logout = () => { sessao.encerrar(); navigate('/', { replace: true }); };
 
   // O formulário só oferece os escopos que o perfil pode usar (e, ao editar,
@@ -358,7 +397,7 @@ export default function Home({ modo = 'calendario' }) {
 
       {selectedDate && (
         <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && closeModal()}>
-          <section className="event-modal" role="dialog" aria-modal="true" aria-labelledby="event-modal-title">
+          <section ref={modalRef} className="event-modal" role="dialog" aria-modal="true" aria-labelledby="event-modal-title">
             <div className="modal-header"><div><span>COMPROMISSOS</span><h2 id="event-modal-title">{prettyDate(selectedDate)}</h2></div><button onClick={closeModal} aria-label="Fechar"><CloseIcon size={18} /></button></div>
             {selectedEvents.length > 0 && <div className="selected-events">{selectedEvents.map((item) => (
               <div key={item.id} className={editingId === item.id ? 'is-editing' : ''} style={{ borderColor: TIPOS[item.type]?.color }}>
@@ -375,7 +414,7 @@ export default function Home({ modo = 'calendario' }) {
                 {item.canEdit ? (
                   <span className="event-actions">
                     <button onClick={() => startEdit(item)} aria-label={`Editar ${item.title}`}><EditIcon size={12} /> Editar</button>
-                    <button className="danger" onClick={() => removeEvent(item)} aria-label={`Excluir ${item.title}`}>Excluir</button>
+                    <button className="danger" onClick={() => pedirExclusao(item)} aria-label={`Excluir ${item.title}`}>Excluir</button>
                   </span>
                 ) : <span className="event-locked" title="Somente quem publicou ou a gestão responsável pode alterar">Somente leitura</span>}
               </div>
@@ -435,6 +474,24 @@ export default function Home({ modo = 'calendario' }) {
                 </>
               )}
 
+              {conflitos.length > 0 && (
+                <div className={`conflito ${conflitoComProva ? 'forte' : ''}`} role="status">
+                  <strong><AlertIcon size={16} /> {conflitos.length === 1 ? 'Já existe 1 compromisso' : `Já existem ${conflitos.length} compromissos`} para esse público neste dia</strong>
+                  <ul>
+                    {conflitos.map((item) => (
+                      <li key={item.id}>
+                        <span className="event-type" style={{ color: TIPOS[item.type]?.color, background: TIPOS[item.type]?.soft }}>{TIPOS[item.type]?.label}</span>
+                        <span>{item.title}{item.time ? ` · ${item.time}` : ''}</span>
+                        <small>{alcance(item)}</small>
+                      </li>
+                    ))}
+                  </ul>
+                  <small>{conflitoComProva
+                    ? 'Evite marcar duas avaliações, ou uma avaliação em dia de evento, para as mesmas turmas. Você ainda pode salvar se for necessário.'
+                    : 'Você ainda pode salvar; só confira se o dia não fica sobrecarregado.'}</small>
+                </div>
+              )}
+
               <label htmlFor="event-description">Observações <span>(opcional)</span></label><textarea id="event-description" maxLength={1000} placeholder="Adicione detalhes importantes..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
               <div className="modal-actions">
                 <button type="button" className="secondary" onClick={editingId ? cancelEdit : closeModal}>{editingId ? 'Cancelar edição' : 'Fechar'}</button>
@@ -444,6 +501,21 @@ export default function Home({ modo = 'calendario' }) {
           </section>
         </div>
       )}
+
+      {confirmando && (
+        <Confirmacao
+          titulo={`Excluir "${confirmando.title}"?`}
+          mensagem={confirmando.scope === 'pessoal'
+            ? 'Esta ação não pode ser desfeita.'
+            : 'Ele sumirá do calendário de todas as pessoas que o veem. Esta ação não pode ser desfeita.'}
+          confirmar="Excluir"
+          perigo
+          ocupado={excluindo}
+          onConfirmar={() => removeEvent(confirmando)}
+          onCancelar={() => setConfirmando(null)}
+        />
+      )}
+      <Aviso aviso={aviso} />
     </div>
   );
 }

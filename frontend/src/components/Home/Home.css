@@ -334,3 +334,17 @@
   .agenda-barra { flex-direction: column; align-items: stretch; }
   .agenda-tipos { overflow-x: auto; flex-wrap: nowrap; }
 }
+
+/* Aviso de conflito de datas no formulário. */
+.conflito { margin: 16px 0 4px; padding: 13px 14px; display: flex; flex-direction: column; gap: 9px; border: 1px solid var(--warning-border); border-radius: 12px; background: var(--warning-soft); }
+.conflito.forte { border-color: var(--danger-border); background: var(--danger-soft); }
+.conflito > strong { display: flex; align-items: center; gap: 8px; color: var(--warning); font-size: 13.5px; }
+.conflito.forte > strong { color: var(--danger); }
+.conflito ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.conflito li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; color: var(--text); font-size: 13px; font-weight: 600; }
+.conflito li small { color: var(--text-3); font-size: 12px; font-weight: 500; }
+.conflito > small { color: var(--text-2); font-size: 12.5px; line-height: 1.45; }
+
+/* Faixa "Próximos": rola com o dedo, sem barra de rolagem aparente. */
+.upcoming-row { scrollbar-width: none; }
+.upcoming-row::-webkit-scrollbar { display: none; }

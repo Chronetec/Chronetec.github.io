@@ -3,7 +3,10 @@ import LogoChronetec from '../LogoChronetec';
 import TemaToggle from '../TemaToggle';
 import '../Perfil/Perfil.css';
 import './Gestao.css';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Aviso from '../Dialogo/Aviso';
+import { useModal } from '../../hooks/useModal';
+import { useAviso } from '../../hooks/useAviso';
 import { useNavigate } from 'react-router-dom';
 import { api, sessao } from '../../services/api';
 import { agruparTurmas } from '../../services/escola';
@@ -122,6 +125,9 @@ export default function Gestao() {
   };
 
   const fechar = () => { setEditando(null); setErroForm(''); };
+  const modalRef = useRef(null);
+  const [aviso, mostrarAviso] = useAviso();
+  useModal(modalRef, fechar, Boolean(editando));
 
   const alternarTurma = (id) => setForm((atual) => ({
     ...atual,
@@ -176,6 +182,7 @@ export default function Gestao() {
           ...(form.senha ? { senha: form.senha } : {}),
         });
       }
+      mostrarAviso(editando === 'novo' ? 'Conta criada.' : form.senha ? 'Alterações salvas. A senha provisória já vale.' : 'Alterações salvas.');
       fechar();
       setRecarregar((n) => n + 1);
     } catch (falha) {
@@ -247,7 +254,7 @@ export default function Gestao() {
 
       {editando && (
         <div className="modal-overlay gestao-overlay" onMouseDown={(e) => e.target === e.currentTarget && fechar()}>
-          <section className="gestao-modal" role="dialog" aria-modal="true" aria-labelledby="gestao-modal-titulo">
+          <section ref={modalRef} className="gestao-modal" role="dialog" aria-modal="true" aria-labelledby="gestao-modal-titulo">
             <div className="gestao-modal-header">
               <div><span>{editando === 'novo' ? 'NOVA CONTA' : 'EDITAR CONTA'}</span><h2 id="gestao-modal-titulo">{editando === 'novo' ? (isAdmin ? 'Novo usuário' : 'Novo professor') : editando.nome}</h2></div>
               <button onClick={fechar} aria-label="Fechar"><CloseIcon size={18} /></button>
@@ -326,6 +333,7 @@ export default function Gestao() {
           </section>
         </div>
       )}
+      <Aviso aviso={aviso} />
     </main>
   );
 }
