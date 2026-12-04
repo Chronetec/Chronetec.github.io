@@ -152,7 +152,7 @@ O desenvolvimento foi incremental, em etapas curtas, com versionamento no GitHub
 
 | Ferramenta | Como foi empregada |
 | :--- | :--- |
-| **Claude Code (Anthropic)** | Assistente de programação com IA usado principalmente no desenvolvimento do backend: apoio na reorganização do repositório em `frontend/` e `backend/`, na escrita da API REST, da modelagem do banco, dos testes automatizados, na integração do frontend com a API e na documentação. Na fase final também apoiou o frontend: o aviso de conflito de datas, as janelas de confirmação, o modo escuro, a agenda e correções de usabilidade apontadas nos testes. Todo o código gerado foi revisado, testado e validado pela equipe. |
+| **Claude Code (Anthropic)** | Assistente de programação com IA usado principalmente no desenvolvimento do backend: apoio na reorganização do repositório em `frontend/` e `backend/`, na escrita da API REST, da modelagem do banco, dos testes automatizados, na integração do frontend com a API e na documentação. Todo o código gerado foi revisado, testado e validado pela equipe. |
 
 ### 6.3 Demais tecnologias
 
