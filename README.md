@@ -152,7 +152,7 @@ O desenvolvimento foi incremental, em etapas curtas, com versionamento no GitHub
 
 | Ferramenta | Como foi empregada |
 | :--- | :--- |
-| **Claude Code (Anthropic)** | Assistente de programação com IA usado no desenvolvimento do backend: apoio na reorganização do repositório em `frontend/` e `backend/`, na escrita da API REST, da modelagem do banco, dos testes automatizados, na integração do frontend com a API e na documentação. Todo o código gerado foi revisado, testado e validado pela equipe. |
+| **Claude Code (Anthropic)** | Assistente de programação com IA usado principalmente no desenvolvimento do backend: apoio na reorganização do repositório em `frontend/` e `backend/`, na escrita da API REST, da modelagem do banco, dos testes automatizados, na integração do frontend com a API e na documentação. Na fase final também apoiou o frontend: o aviso de conflito de datas, as janelas de confirmação, o modo escuro, a agenda e correções de usabilidade apontadas nos testes. Todo o código gerado foi revisado, testado e validado pela equipe. |
 
 ### 6.3 Demais tecnologias
 
@@ -280,6 +280,7 @@ Chronetec.github.io/
 │       ├── services/api.js         # Cliente HTTP da API e controle da sessão (token)
 │       ├── services/escola.js      # Categorias, alcances e textos dos perfis
 │       ├── services/tema.js        # Modo claro/escuro
+│       ├── hooks/                  # useModal (Esc e foco nas janelas) e useAviso
 │       └── components/
 │           ├── Welcome/            # Landing page
 │           ├── Login/ Cadastro/    # Autenticação (cadastro de aluno com curso, período e série)
@@ -287,6 +288,9 @@ Chronetec.github.io/
 │           ├── Perfil/             # Dados da conta, turma e troca de senha
 │           ├── Gestao/             # Gestão de usuários (Admin e coordenação)
 │           ├── NaoEncontrada/      # Página 404
+│           ├── Dialogo/            # Janela de confirmação e aviso de sucesso
+│           ├── BotaoSair.jsx       # Botão "Sair da conta" com confirmação
+│           ├── LogoChronetec.jsx   # Logotipo nos modos claro e escuro
 │           ├── TemaToggle.jsx      # Botão de modo claro/escuro
 │           ├── RotaProtegida.jsx   # Bloqueia páginas para quem não fez login
 │           └── icons/UiIcons.jsx   # Ícones SVG (nenhum emoji)
@@ -492,7 +496,7 @@ Arquivos: [`chronetec-logo.svg`](./frontend/public/chronetec-logo.svg) (logotipo
 | **Destaque 2** | Âmbar Dourado: eventos culturais e avisos | `#F9C45C` |
 | **Destaque 3** | Coral: avaliações e datas críticas | `#FF847C` |
 | **Fundo** | Off-White / Gelo | `#FBFBFE` |
-| **Texto suave** | Muted Slate: parágrafos e legendas | `#65758B` |
+| **Texto suave** | Muted Slate: parágrafos e legendas | `#5F6D82` |
 
 ### 13.3 Tipografia
 
