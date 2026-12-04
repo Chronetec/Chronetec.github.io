@@ -33,7 +33,8 @@
 12. [Como publicar (deploy)](#12-como-publicar-deploy)
 13. [Identidade visual](#13-identidade-visual)
 14. [Acessibilidade e responsividade](#14-acessibilidade-e-responsividade)
-15. [Contato](#15-contato)
+15. [Limitações conhecidas e melhorias futuras](#15-limitações-conhecidas-e-melhorias-futuras)
+16. [Contato](#16-contato)
 
 ---
 
@@ -520,6 +521,32 @@ A landing page foi verificada sem rolagem horizontal e sem elementos fora da ár
 
 ---
 
-## 15. Contato
+## 15. Limitações conhecidas e melhorias futuras
+
+Durante o QA e o teste de segurança, alguns pontos ficaram mapeados para as próximas versões. Eles foram deixados de fora da entrega de forma consciente, por exigirem serviços externos, mudanças de infraestrutura ou decisões da escola.
+
+### 15.1 Segurança
+
+| Ponto | Situação atual | Melhoria planejada |
+| :--- | :--- | :--- |
+| **Cadastro aberto de alunos** | Qualquer pessoa pode criar uma conta de aluno e escolher uma turma, passando a ver os compromissos institucionais dela. | Aceitar apenas e-mails institucionais (`@etec.sp.gov.br`), conferir o RM em uma lista fornecida pela secretaria ou exigir aprovação da coordenação. |
+| **Token de sessão no navegador** | O token JWT fica no `localStorage`; o risco de roubo por XSS é reduzido pela política de segurança de conteúdo (CSP) e pelo React, que não interpreta HTML digitado. | Usar um cookie `HttpOnly`, o que exige frontend e API no mesmo domínio (por exemplo, um domínio próprio para a Chronetec). |
+| **Proteção contra clickjacking no site** | O GitHub Pages não permite cabeçalhos HTTP próprios, e a diretiva `frame-ancestors` não funciona em `<meta>`. A API já envia esses cabeçalhos. | Hospedar o frontend em um serviço que aceite cabeçalhos (Vercel, Netlify ou Cloudflare Pages). |
+| **Histórico de alterações** | O banco guarda quem criou e quem alterou por último cada compromisso, mas não o histórico completo. | Registro de auditoria (quem alterou o quê e quando), visível para a coordenação e o Admin. |
+
+### 15.2 Funcionalidades
+
+- **Recuperação de senha por e-mail:** hoje a senha é redefinida pela coordenação ou pelo Admin; o envio de um link por e-mail depende de um serviço de envio (como o Resend) e de um domínio configurado.
+- **Lembretes e notificações** por e-mail ou no celular antes de provas e prazos.
+- **Exportação para o Google Agenda e outros calendários** (arquivo `.ics` ou assinatura de calendário).
+- **Compromissos recorrentes** (por exemplo, toda segunda-feira) e **anexos ou links** nos compromissos.
+- **Busca** de compromissos por título.
+- **Importação de alunos em lote** por planilha na tela de Gestão, além de **paginação** para escolas com muitos usuários.
+- **Modo escuro na página de apresentação**, que hoje permanece no tema claro.
+- **Login com Conta Google** institucional.
+
+---
+
+## 16. Contato
 
 Dúvidas sobre o projeto: **chronetec@gmail.com** ou uma *issue* no repositório.
