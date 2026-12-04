@@ -1,31 +1,86 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap');
 
-:root {
-  --navy: #132238;
-  --muted: #65758b;
+/* Tema claro: padrão do site e fixo na página de apresentação (.tema-claro). */
+:root, .tema-claro {
+  color-scheme: light;
+  /* Marca */
   --primary: #5b61e8;
   --primary-dark: #464bcf;
   --primary-soft: #eeecff;
+  --primary-border: #d9d5ff;
   --mint: #63d7b0;
   --coral: #ff847c;
   --amber: #f9c45c;
+  /* Superfícies */
+  --bg: #fbfbfe;
+  --bg-app: #f4f6fb;
   --surface: #ffffff;
   --surface-alt: #f7f8fc;
-  --border: #e7eaf1;
+  --surface-muted: #eff1f6;
+  --border: #e3e7ef;
+  --border-strong: #d3d8e3;
+  /* Texto (contraste AA sobre --surface e --bg-app) */
+  --text: #132238;
+  --text-2: #46546a;
+  --text-3: #5f6d82;
+  --navy: var(--text);
+  --muted: var(--text-3);
+  /* Estados */
+  --danger: #c2414b;
+  --danger-soft: #fff0f1;
+  --danger-border: #ffd5d9;
+  --success: #12765a;
+  --success-soft: #e5f8f1;
+  --success-border: #bdeedd;
+  --warning: #93590a;
+  --warning-soft: #fdf3dc;
+  --warning-border: #f6dfa6;
+  --overlay: rgba(18, 28, 45, .55);
   --shadow-sm: 0 8px 24px rgba(30, 37, 60, .07);
   --shadow-lg: 0 24px 70px rgba(56, 48, 128, .14);
   font-family: 'DM Sans', system-ui, sans-serif;
-  color: var(--navy);
-  background: #fbfbfe;
+  color: var(--text);
+  background: var(--bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
 
+/* Modo escuro: as mesmas variáveis com valores escuros. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --primary: #7f85ff;
+  --primary-dark: #9a9fff;
+  --primary-soft: rgba(127, 133, 255, .16);
+  --primary-border: rgba(127, 133, 255, .35);
+  --bg: #0d1320;
+  --bg-app: #0d1320;
+  --surface: #151d2e;
+  --surface-alt: #1a2336;
+  --surface-muted: #222c41;
+  --border: #29344b;
+  --border-strong: #3a4660;
+  --text: #e9eef6;
+  --text-2: #c0cad8;
+  --text-3: #9aa6b8;
+  --danger: #ff8d96;
+  --danger-soft: rgba(255, 107, 118, .14);
+  --danger-border: rgba(255, 107, 118, .35);
+  --success: #62d8ae;
+  --success-soft: rgba(53, 184, 139, .15);
+  --success-border: rgba(53, 184, 139, .35);
+  --warning: #f5c56f;
+  --warning-soft: rgba(249, 196, 92, .13);
+  --warning-border: rgba(249, 196, 92, .32);
+  --overlay: rgba(3, 6, 12, .7);
+  --shadow-sm: 0 8px 24px rgba(0, 0, 0, .35);
+  --shadow-lg: 0 24px 70px rgba(0, 0, 0, .45);
+}
+
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 html, body, #root { min-height: 100%; margin: 0; }
-body { min-width: 320px; }
+body { min-width: 320px; background: var(--bg); color: var(--text); }
 button, input, select, textarea { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { color: inherit; }
@@ -42,3 +97,6 @@ h1, h2, h3 { font-family: 'Manrope', sans-serif; letter-spacing: -.035em; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* Logotipo: versão do tema ativo (ver components/LogoChronetec.jsx). */
+:root:not([data-theme='dark']) .logo-escuro, :root[data-theme='dark'] .logo-claro { display: none !important; }

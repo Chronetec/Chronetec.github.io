@@ -1,4 +1,7 @@
-import { SparkleIcon, MenuIcon, GridIcon, PlusIcon, UserIcon, LogoutIcon, CloseIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, EditIcon } from '../icons/UiIcons';
+import { SparkleIcon, MenuIcon, GridIcon, PlusIcon, UserIcon, LogoutIcon, CloseIcon, ChevronLeftIcon, ChevronRightIcon, UsersIcon, EditIcon, ListIcon } from '../icons/UiIcons';
+import LogoChronetec from '../LogoChronetec';
+import TemaToggle from '../TemaToggle';
+import Agenda from './Agenda';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, sessao } from '../../services/api';
@@ -12,9 +15,17 @@ const toIso = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).pad
 const prettyDate = (iso) => new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }).format(new Date(`${iso}T12:00:00`));
 const emptyForm = (date) => ({ title: '', type: 'evento', date, time: '', description: '', scope: 'pessoal', turmaIds: [], coordenacao: '' });
 
-export default function Home() {
+const DIA = 24 * 60 * 60 * 1000;
+
+// modo "calendario": grade anual; modo "agenda": lista por data (3 meses para
+// trás e 1 ano para a frente).
+export default function Home({ modo = 'calendario' }) {
   const navigate = useNavigate();
   const now = new Date();
+  const hoje = toIso(now);
+  const inicioAgenda = toIso(new Date(now.getTime() - 90 * DIA));
+  const fimAgenda = toIso(new Date(now.getTime() + 365 * DIA));
+  const emAgenda = modo === 'agenda';
   const [year, setYear] = useState(now.getFullYear());
   const [user, setUser] = useState(() => sessao.usuario() || {});
   const [meta, setMeta] = useState(null);
@@ -31,7 +42,7 @@ export default function Home() {
   const [mobileMenu, setMobileMenu] = useState(false);
 
   const permissoes = user.permissoes ?? { escopos: ['pessoal'], turmas: [], coordenacoes: [] };
-  const requestKey = `${year}|${turmaFilter}|${reloadKey}`;
+  const requestKey = `${modo}|${year}|${turmaFilter}|${reloadKey}`;
   const loading = loadedKey !== requestKey && !loadError;
 
   // Atualiza o usuário e suas permissões a partir do servidor.
@@ -42,10 +53,13 @@ export default function Home() {
     api.meta().then(setMeta).catch(() => {});
   }, [navigate]);
 
-  // Busca no servidor o que o usuário pode ver no ano exibido.
+  // Busca no servidor o que o usuário pode ver no ano exibido (ou no período da agenda).
   useEffect(() => {
     let ativo = true;
-    api.listarCompromissos(year, turmaFilter || undefined)
+    const pedido = modo === 'agenda'
+      ? api.listarPeriodo(inicioAgenda, fimAgenda, turmaFilter || undefined)
+      : api.listarCompromissos(year, turmaFilter || undefined);
+    pedido
       .then((lista) => { if (ativo) { setEvents(lista); setLoadedKey(requestKey); setLoadError(''); } })
       .catch((erro) => {
         if (!ativo) return;
@@ -53,7 +67,9 @@ export default function Home() {
         else setLoadError(erro.message);
       });
     return () => { ativo = false; };
-  }, [year, turmaFilter, requestKey, navigate]);
+  }, [modo, year, turmaFilter, inicioAgenda, fimAgenda, requestKey, navigate]);
+
+  const noPeriodo = (data) => (emAgenda ? data >= inicioAgenda && data <= fimAgenda : data.startsWith(String(year)));
 
   const retryLoad = () => { setLoadError(''); setReloadKey((key) => key + 1); };
 
@@ -172,7 +188,7 @@ export default function Home() {
       const salvo = editingId ? await api.atualizarCompromisso(editingId, dados) : await api.criarCompromisso(dados);
       setEvents((atuais) => {
         const outros = atuais.filter((item) => item.id !== salvo.id);
-        const lista = salvo.date.startsWith(String(year)) ? [...outros, salvo] : outros;
+        const lista = noPeriodo(salvo.date) ? [...outros, salvo] : outros;
         return lista.sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
       });
       setEditingId(null);
@@ -197,7 +213,7 @@ export default function Home() {
   };
 
   const closeModal = () => { setSelectedDate(''); setEditingId(null); setModalError(''); };
-  const logout = () => { sessao.encerrar(); navigate('/'); };
+  const logout = () => { sessao.encerrar(); navigate('/', { replace: true }); };
 
   // O formulário só oferece os escopos que o perfil pode usar (e, ao editar,
   // o escopo atual do compromisso, que pode ter sido criado por outra pessoa).
@@ -238,10 +254,11 @@ export default function Home() {
   return (
     <div className="dashboard-shell">
       <aside className={`dashboard-sidebar ${mobileMenu ? 'open' : ''}`}>
-        <button className="dashboard-logo" onClick={() => navigate('/')}><img src={`${import.meta.env.BASE_URL}chronetec-logo.svg`} alt="Chronetec" /></button>
+        <button className="dashboard-logo" onClick={() => navigate('/')}><LogoChronetec /></button>
         <button className="close-menu" onClick={() => setMobileMenu(false)} aria-label="Fechar menu"><CloseIcon size={18} /></button>
         <nav aria-label="Menu do aplicativo">
-          <button className="active"><span><GridIcon size={15} /></span> Calendário</button>
+          <button className={emAgenda ? '' : 'active'} aria-current={emAgenda ? undefined : 'page'} onClick={() => { setMobileMenu(false); navigate('/home'); }}><span><GridIcon size={15} /></span> Calendário</button>
+          <button className={emAgenda ? 'active' : ''} aria-current={emAgenda ? 'page' : undefined} onClick={() => { setMobileMenu(false); navigate('/agenda'); }}><span><ListIcon size={15} /></span> Agenda</button>
           <button onClick={() => openDate(toIso(now))}><span><PlusIcon size={15} /></span> Novo compromisso</button>
           {permissoes.gerenciarUsuarios && <button onClick={() => navigate('/gestao')}><span><UsersIcon size={15} /></span> Gestão de usuários</button>}
           <button onClick={() => navigate('/perfil')}><span><UserIcon size={15} /></span> Meu perfil</button>
@@ -251,6 +268,7 @@ export default function Home() {
           {Object.entries(TIPOS).map(([key, info]) => <div key={key}><span style={{ background: info.color }} />{info.label}</div>)}
         </div>
         <div className="sidebar-tip"><span><SparkleIcon size={15} /></span><strong>Uma coisa de cada vez.</strong><p>Organize hoje para ficar tranquilo amanhã.</p></div>
+        <TemaToggle comRotulo className="sidebar-tema" />
         <button className="logout-link" onClick={logout}><span><LogoutIcon size={15} /></span> Sair da conta</button>
       </aside>
       {mobileMenu && <button className="menu-overlay" onClick={() => setMobileMenu(false)} aria-label="Fechar menu" />}
@@ -267,7 +285,9 @@ export default function Home() {
 
         <section className="dashboard-content">
           <div className="calendar-toolbar">
-            <div><h2>Calendário anual</h2><p>Clique em um dia para ver ou adicionar compromissos.</p></div>
+            {emAgenda
+              ? <div><h2>Agenda</h2><p>Tudo o que está marcado, dia a dia. Clique em um item para ver os detalhes.</p></div>
+              : <div><h2>Calendário anual</h2><p>Clique em um dia para ver ou adicionar compromissos.</p></div>}
             <div className="toolbar-controls">
               {filterOptions.length > 0 && (
                 <label className="turma-filter">
@@ -282,7 +302,7 @@ export default function Home() {
                   </select>
                 </label>
               )}
-              <div className="year-picker"><button onClick={() => setYear(year - 1)} aria-label="Ano anterior"><ChevronLeftIcon size={16} /></button><strong>{year}</strong><button onClick={() => setYear(year + 1)} aria-label="Próximo ano"><ChevronRightIcon size={16} /></button></div>
+              {!emAgenda && <div className="year-picker"><button onClick={() => setYear(year - 1)} aria-label="Ano anterior"><ChevronLeftIcon size={16} /></button><strong>{year}</strong><button onClick={() => setYear(year + 1)} aria-label="Próximo ano"><ChevronRightIcon size={16} /></button></div>}
             </div>
           </div>
 
@@ -292,16 +312,18 @@ export default function Home() {
               <button onClick={retryLoad}>Tentar novamente</button>
             </div>
           )}
-          {loading && <div className="calendar-status" role="status">Carregando compromissos de {year}...</div>}
+          {loading && <div className="calendar-status" role="status">{emAgenda ? 'Carregando a agenda...' : `Carregando compromissos de ${year}...`}</div>}
 
-          {upcoming.length > 0 && (
+          {emAgenda && <Agenda itens={events} hoje={hoje} carregando={loading} onAbrir={(item) => openDate(item.date)} onNovo={() => openDate(hoje)} />}
+
+          {!emAgenda && upcoming.length > 0 && (
             <div className="upcoming-row">
               <span className="upcoming-label">PRÓXIMOS</span>
               {upcoming.map((item) => <button key={item.id} onClick={() => openDate(item.date)}><i style={{ background: TIPOS[item.type]?.color }} /><span><strong>{item.title}</strong><small>{new Date(`${item.date}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })} · {alcance(item)}</small></span></button>)}
             </div>
           )}
 
-          {isCompact ? (
+          {emAgenda ? null : isCompact ? (
             <section
               className="month-carousel"
               aria-label={`Calendário de ${months[monthCursor]} de ${year}`}

@@ -3,6 +3,7 @@ import '../Login/Login.css';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, sessao } from '../../services/api';
+import TemaToggle from '../TemaToggle';
 
 // O cadastro público é exclusivo para alunos. Contas de professores,
 // coordenação e secretaria são criadas pela gestão da escola.
@@ -29,7 +30,7 @@ const Cadastro = () => {
     try {
       const { nome, email, rm, senha } = form;
       sessao.salvar(await api.cadastrar({ nome: nome.trim(), email: email.trim(), rm: rm.trim(), turmaId: turma.id, senha }));
-      navigate('/home');
+      navigate('/home', { replace: true });
     } catch (erro) {
       setError(erro.message);
     } finally {
@@ -50,6 +51,7 @@ const Cadastro = () => {
       </section>
 
       <section className="auth-form-panel signup-form-panel">
+        <TemaToggle className="auth-tema" />
         <button className="back-link" onClick={() => navigate('/')}><ArrowLeftIcon size={15} /> Voltar para o início</button>
         <form className="auth-card signup-card" onSubmit={handleCadastro}>
           <span className="auth-kicker">CONTA DE ALUNO</span>
@@ -74,8 +76,8 @@ const Cadastro = () => {
           <p className="field-hint">Professores, coordenação e secretaria recebem o acesso diretamente da escola.</p>
 
           <div className="field-columns">
-            <div><label className="field-label" htmlFor="signup-password">Senha</label><div className="auth-field"><span className="field-icon"><LockIcon size={15} /></span><input id="signup-password" type="password" minLength="6" required value={form.senha} onChange={(e) => setForm({ ...form, senha: e.target.value })} placeholder="Mín. 6 caracteres" /></div></div>
-            <div><label className="field-label" htmlFor="signup-confirm">Confirmar senha</label><div className="auth-field"><span className="field-icon"><LockIcon size={15} /></span><input id="signup-confirm" type="password" minLength="6" required value={form.confirmar} onChange={(e) => setForm({ ...form, confirmar: e.target.value })} placeholder="Repita a senha" /></div></div>
+            <div><label className="field-label" htmlFor="signup-password">Senha</label><div className="auth-field"><span className="field-icon"><LockIcon size={15} /></span><input id="signup-password" type="password" minLength="8" required value={form.senha} onChange={(e) => setForm({ ...form, senha: e.target.value })} placeholder="Mín. 6 caracteres" /></div></div>
+            <div><label className="field-label" htmlFor="signup-confirm">Confirmar senha</label><div className="auth-field"><span className="field-icon"><LockIcon size={15} /></span><input id="signup-confirm" type="password" minLength="8" required value={form.confirmar} onChange={(e) => setForm({ ...form, confirmar: e.target.value })} placeholder="Repita a senha" /></div></div>
           </div>
           {error && <p className="form-error" role="alert">{error}</p>}
           <button className="auth-submit" type="submit" disabled={enviando}>{enviando ? 'Criando conta...' : <>Criar minha conta <ArrowRightIcon size={16} /></>}</button>

@@ -17,8 +17,28 @@ const ler = (chave) => { try { return localStorage.getItem(chave); } catch { ret
 const gravar = (chave, valor) => { try { localStorage.setItem(chave, valor); } catch { /* armazenamento indisponível */ } };
 const apagar = (chave) => { try { localStorage.removeItem(chave); } catch { /* armazenamento indisponível */ } };
 
+// Lê a data de expiração do JWT (sem validar a assinatura, que é papel do servidor).
+function expiracao(token) {
+  try {
+    const parte = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const { exp } = JSON.parse(atob(parte));
+    return typeof exp === 'number' ? exp * 1000 : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export const sessao = {
   token: () => ler(CHAVE_TOKEN),
+  // Há um token com formato válido e ainda dentro da validade? Um token vencido
+  // ou corrompido é descartado na hora.
+  valida() {
+    const token = ler(CHAVE_TOKEN);
+    if (!token) return false;
+    if (expiracao(token) > Date.now()) return true;
+    this.encerrar();
+    return false;
+  },
   usuario: () => { try { return JSON.parse(ler(CHAVE_USUARIO)) || null; } catch { return null; } },
   salvar({ token, usuario }) {
     if (token) gravar(CHAVE_TOKEN, token);
@@ -75,6 +95,7 @@ export const api = {
   atualizarPerfil: (dados) => requisitar('/usuarios/me', { method: 'PATCH', body: dados }),
 
   listarCompromissos: (ano, turmaId) => requisitar(`/compromissos${consulta({ year: ano, turmaId })}`),
+  listarPeriodo: (de, ate, turmaId) => requisitar(`/compromissos${consulta({ from: de, to: ate, turmaId })}`),
   criarCompromisso: (dados) => requisitar('/compromissos', { method: 'POST', body: dados }),
   atualizarCompromisso: (id, dados) => requisitar(`/compromissos/${encodeURIComponent(id)}`, { method: 'PUT', body: dados }),
   excluirCompromisso: (id) => requisitar(`/compromissos/${encodeURIComponent(id)}`, { method: 'DELETE' }),

@@ -1,10 +1,10 @@
 // Textos e agrupamentos do domínio escolar usados por várias telas.
 
 export const TIPOS = {
-  evento: { label: 'Evento', color: '#35b88b', soft: '#e5f8f1' },
-  tarefa: { label: 'Tarefa', color: '#5e7af0', soft: '#edf0ff' },
-  prova: { label: 'Prova', color: '#f06972', soft: '#fff0f1' },
-  prazo: { label: 'Prazo', color: '#ad65dd', soft: '#f7ecfd' },
+  evento: { label: 'Evento', color: '#35b88b', soft: 'color-mix(in srgb, #35b88b 16%, transparent)' },
+  tarefa: { label: 'Tarefa', color: '#5e7af0', soft: 'color-mix(in srgb, #5e7af0 16%, transparent)' },
+  prova: { label: 'Prova', color: '#f06972', soft: 'color-mix(in srgb, #f06972 16%, transparent)' },
+  prazo: { label: 'Prazo', color: '#ad65dd', soft: 'color-mix(in srgb, #ad65dd 16%, transparent)' },
 };
 
 export const ESCOPOS = {

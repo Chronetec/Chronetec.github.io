@@ -1,4 +1,6 @@
 import { CheckIcon, SparkleIcon, ArrowLeftIcon, ArrowRightIcon, GridIcon, UserIcon, BadgeIcon, MailIcon, HashIcon, LogoutIcon, SchoolIcon, LockIcon, UsersIcon } from '../icons/UiIcons';
+import LogoChronetec from '../LogoChronetec';
+import TemaToggle from '../TemaToggle';
 import './Perfil.css';
 import { useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
@@ -31,10 +33,11 @@ const Perfil = () => {
     setAviso('');
     setSalvando(tipo);
     try {
-      const atualizado = await api.atualizarPerfil(dados);
+      // Ao trocar a senha o servidor encerra as outras sessões e devolve um token novo.
+      const { token, ...atualizado } = await api.atualizarPerfil(dados);
       const completo = { ...usuario, ...atualizado };
       setUsuario(completo);
-      sessao.salvar({ usuario: completo });
+      sessao.salvar({ token, usuario: completo });
       setAviso(mensagem);
       return true;
     } catch (falha) {
@@ -55,19 +58,22 @@ const Perfil = () => {
   const trocarSenha = async (event) => {
     event.preventDefault();
     if (senhas.novaSenha !== senhas.confirmar) { setErro('A nova senha e a confirmação precisam ser iguais.'); return; }
-    if (await atualizar('senha', { senhaAtual: senhas.senhaAtual, novaSenha: senhas.novaSenha }, 'Senha alterada com sucesso.')) {
+    if (await atualizar('senha', { senhaAtual: senhas.senhaAtual, novaSenha: senhas.novaSenha }, 'Senha alterada. Por segurança, as sessões abertas em outros aparelhos foram encerradas.')) {
       setSenhas({ senhaAtual: '', novaSenha: '', confirmar: '' });
     }
   };
 
-  const handleSair = () => { sessao.encerrar(); navigate('/'); };
+  const handleSair = () => { sessao.encerrar(); navigate('/', { replace: true }); };
   const perfil = usuario.perfil || '';
 
   return (
     <main className="profile-page">
       <header className="profile-header">
-        <button className="profile-logo" onClick={() => navigate('/')}><img src={`${import.meta.env.BASE_URL}chronetec-logo.svg`} alt="Chronetec" /></button>
-        <button className="back-dashboard" onClick={() => navigate('/home')}><ArrowLeftIcon size={15} /> Voltar ao calendário</button>
+        <button className="profile-logo" onClick={() => navigate('/')}><LogoChronetec /></button>
+        <div className="header-acoes">
+          <button className="back-dashboard" onClick={() => navigate('/home')}><ArrowLeftIcon size={15} /> Voltar ao calendário</button>
+          <TemaToggle />
+        </div>
       </header>
       <section className="profile-layout">
         <aside className="profile-summary">
@@ -124,8 +130,8 @@ const Perfil = () => {
             <p>Recebeu uma senha provisória da escola? Troque por uma que só você conheça.</p>
             <div className="profile-form-grid">
               <label>Senha atual<input type="password" autoComplete="current-password" required value={senhas.senhaAtual} onChange={(e) => setSenhas({ ...senhas, senhaAtual: e.target.value })} /></label>
-              <label>Nova senha<input type="password" autoComplete="new-password" minLength={6} required value={senhas.novaSenha} onChange={(e) => setSenhas({ ...senhas, novaSenha: e.target.value })} /></label>
-              <label>Confirmar nova senha<input type="password" autoComplete="new-password" minLength={6} required value={senhas.confirmar} onChange={(e) => setSenhas({ ...senhas, confirmar: e.target.value })} /></label>
+              <label>Nova senha<input type="password" autoComplete="new-password" minLength={8} required value={senhas.novaSenha} onChange={(e) => setSenhas({ ...senhas, novaSenha: e.target.value })} /></label>
+              <label>Confirmar nova senha<input type="password" autoComplete="new-password" minLength={8} required value={senhas.confirmar} onChange={(e) => setSenhas({ ...senhas, confirmar: e.target.value })} /></label>
             </div>
             <button type="submit" disabled={salvando === 'senha'}>{salvando === 'senha' ? 'Salvando...' : 'Alterar senha'}</button>
           </form>

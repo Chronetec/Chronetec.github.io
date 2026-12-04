@@ -1,0 +1,13 @@
+.nao-encontrada { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); }
+.nao-encontrada header { padding: 22px clamp(18px, 4vw, 48px); display: flex; align-items: center; justify-content: space-between; }
+.nao-encontrada-logo { padding: 0; border: 0; background: none; cursor: pointer; }
+.nao-encontrada-logo img { display: block; width: 160px; height: auto; }
+.nao-encontrada section { margin: auto; padding: 40px 22px 80px; max-width: 560px; text-align: center; }
+.nao-encontrada-codigo { display: block; font: 800 clamp(84px, 16vw, 140px)/1 'Manrope', sans-serif; letter-spacing: -.06em; color: var(--primary); opacity: .9; }
+.nao-encontrada h1 { margin: 14px 0 12px; font-size: clamp(26px, 4vw, 34px); }
+.nao-encontrada p { margin: 0 auto 30px; color: var(--text-2); font-size: 16px; line-height: 1.6; }
+.nao-encontrada-acoes { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.nao-encontrada-acoes button { min-height: 48px; padding: 0 20px; display: inline-flex; align-items: center; gap: 8px; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; }
+.nao-encontrada-acoes .primaria { border: 0; color: white; background: var(--primary); }
+.nao-encontrada-acoes .primaria:hover { background: var(--primary-dark); }
+.nao-encontrada-acoes .secundaria { border: 1px solid var(--border); color: var(--text); background: var(--surface); }

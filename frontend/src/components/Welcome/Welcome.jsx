@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Welcome.css';
+import { sessao } from '../../services/api';
 import heroLayers from '../../assets/hero.png';
 
 // Ícones SVG acessíveis sem emojis
@@ -108,6 +109,8 @@ const Logo = () => (
 
 const Welcome = () => {
   const navigate = useNavigate();
+  // Quem já está logado vê o atalho para o calendário em vez de "Entrar".
+  const logado = sessao.valida();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -122,7 +125,8 @@ const Welcome = () => {
   const closeMobileMenu = () => setMobileMenuOpen(false);
 
   return (
-    <div className="landing-page">
+    // A página de apresentação usa sempre o tema claro (ver .tema-claro em index.css).
+    <div className="landing-page tema-claro">
       {/* Acessibilidade (item 9 do PDF): atalho de teclado para o conteúdo principal */}
       <a className="skip-link" href="#main-content">Pular para o conteúdo principal</a>
 
@@ -144,8 +148,14 @@ const Welcome = () => {
           </nav>
 
           <div className="nav-actions">
-            <button className="text-button" onClick={() => navigate('/login')}>Entrar</button>
-            <button className="nav-cta" onClick={() => navigate('/cadastro')}>Criar conta</button>
+            {logado ? (
+              <button className="nav-cta" onClick={() => navigate('/home')}>Ir para o calendário</button>
+            ) : (
+              <>
+                <button className="text-button" onClick={() => navigate('/login')}>Entrar</button>
+                <button className="nav-cta" onClick={() => navigate('/cadastro')}>Criar conta</button>
+              </>
+            )}
             <button
               className="menu-toggle-button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -176,8 +186,14 @@ const Welcome = () => {
             <a href="#contato" onClick={closeMobileMenu}>Contato</a>
           </nav>
           <div className="mobile-drawer-actions">
-            <button className="mobile-login-button" onClick={() => { closeMobileMenu(); navigate('/login'); }}>Entrar</button>
-            <button className="mobile-signup-button" onClick={() => { closeMobileMenu(); navigate('/cadastro'); }}>Criar conta</button>
+            {logado ? (
+              <button className="mobile-signup-button" onClick={() => { closeMobileMenu(); navigate('/home'); }}>Ir para o calendário</button>
+            ) : (
+              <>
+                <button className="mobile-login-button" onClick={() => { closeMobileMenu(); navigate('/login'); }}>Entrar</button>
+                <button className="mobile-signup-button" onClick={() => { closeMobileMenu(); navigate('/cadastro'); }}>Criar conta</button>
+              </>
+            )}
           </div>
         </div>
       </header>

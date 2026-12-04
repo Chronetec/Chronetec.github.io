@@ -1,4 +1,6 @@
 import { ArrowLeftIcon, CloseIcon, EditIcon, PlusIcon, UsersIcon } from '../icons/UiIcons';
+import LogoChronetec from '../LogoChronetec';
+import TemaToggle from '../TemaToggle';
 import '../Perfil/Perfil.css';
 import './Gestao.css';
 import { useEffect, useMemo, useState } from 'react';
@@ -131,6 +133,11 @@ export default function Gestao() {
   }));
 
   const leciona = ['Professor', 'Coordenador'].includes(form.perfil);
+  const campoSenha = (
+    <label className="wide"><span className="rotulo">{editando === 'novo' ? 'Senha provisória' : 'Redefinir senha'} <span>{editando === 'novo' ? '(a pessoa troca depois no perfil)' : '(deixe em branco para manter)'}</span></span>
+      <input type="text" autoComplete="off" minLength={8} required={editando === 'novo'} value={form.senha} onChange={(e) => setForm({ ...form, senha: e.target.value })} />
+    </label>
+  );
   const editandoComoCoordenador = editando && editando !== 'novo' && !isAdmin;
 
   const salvar = async (event) => {
@@ -152,7 +159,10 @@ export default function Gestao() {
         });
       } else if (editandoComoCoordenador) {
         // A coordenação envia só as turmas do seu escopo; o servidor mantém as demais.
-        await api.atualizarUsuario(editando.id, { turmaIds: form.turmaIds.filter((id) => idsAtribuiveis.has(id)) });
+        await api.atualizarUsuario(editando.id, {
+          ...(editando.perfil === 'Professor' ? { turmaIds: form.turmaIds.filter((id) => idsAtribuiveis.has(id)) } : {}),
+          ...(form.senha ? { senha: form.senha } : {}),
+        });
       } else {
         await api.atualizarUsuario(editando.id, {
           nome: form.nome.trim(),
@@ -176,14 +186,17 @@ export default function Gestao() {
     }
   };
 
-  const podeEditar = (usuario) => usuario.id !== eu.id && usuario.perfil !== 'Admin' && (isAdmin || usuario.perfil === 'Professor');
+  const podeEditar = (usuario) => usuario.id !== eu.id && usuario.perfil !== 'Admin' && (isAdmin || ['Professor', 'Aluno'].includes(usuario.perfil));
   const turmasForaDoEscopo = editandoComoCoordenador ? editando.turmasLecionadas.filter((t) => !idsAtribuiveis.has(t.id)) : [];
 
   return (
     <main className="profile-page gestao-page">
       <header className="profile-header">
-        <button className="profile-logo" onClick={() => navigate('/')}><img src={`${import.meta.env.BASE_URL}chronetec-logo.svg`} alt="Chronetec" /></button>
-        <button className="back-dashboard" onClick={() => navigate('/home')}><ArrowLeftIcon size={15} /> Voltar ao calendário</button>
+        <button className="profile-logo" onClick={() => navigate('/')}><LogoChronetec /></button>
+        <div className="header-acoes">
+          <button className="back-dashboard" onClick={() => navigate('/home')}><ArrowLeftIcon size={15} /> Voltar ao calendário</button>
+          <TemaToggle />
+        </div>
       </header>
 
       <section className="gestao-content">
@@ -193,7 +206,7 @@ export default function Gestao() {
             <h1>{isAdmin ? 'Pessoas da escola' : 'Professores e alunos'}</h1>
             <p>{isAdmin
               ? 'Crie contas da equipe, defina coordenações e turmas, redefina senhas e desative acessos.'
-              : `Crie contas de professores e defina as turmas que eles lecionam em ${eu.coordenacoes?.map((c) => c.nome).join(', ') || 'suas coordenações'}.`}
+              : `Crie contas de professores, defina as turmas que eles lecionam e redefina senhas de professores e alunos de ${eu.coordenacoes?.map((c) => c.nome).join(', ') || 'suas coordenações'}.`}
             </p>
           </div>
           {perfisCriaveis.length > 0 && <button className="gestao-novo" onClick={abrirNovo}><PlusIcon size={15} /> {isAdmin ? 'Novo usuário' : 'Novo professor'}</button>}
@@ -225,7 +238,7 @@ export default function Gestao() {
               <span className={`gestao-perfil perfil-${usuario.perfil.toLowerCase()}`}>{usuario.perfil}</span>
               <span className="gestao-vinculo" title={vinculo(usuario)}>{vinculo(usuario)}</span>
               {podeEditar(usuario)
-                ? <button className="gestao-editar" onClick={() => abrirEdicao(usuario)} aria-label={`Editar ${usuario.nome}`}><EditIcon size={13} /> {isAdmin ? 'Editar' : 'Turmas'}</button>
+                ? <button className="gestao-editar" onClick={() => abrirEdicao(usuario)} aria-label={`Editar ${usuario.nome}`}><EditIcon size={13} /> Editar</button>
                 : <span className="gestao-editar placeholder" aria-hidden="true" />}
             </article>
           ))}
@@ -252,9 +265,7 @@ export default function Gestao() {
                         {perfisCriaveis.map((p) => <option key={p}>{p}</option>)}
                       </select>
                     </label>
-                    <label className="wide"><span className="rotulo">{editando === 'novo' ? 'Senha provisória' : 'Redefinir senha'} <span>{editando === 'novo' ? '(a pessoa troca depois no perfil)' : '(deixe em branco para manter)'}</span></span>
-                      <input type="text" autoComplete="off" minLength={6} required={editando === 'novo'} value={form.senha} onChange={(e) => setForm({ ...form, senha: e.target.value })} />
-                    </label>
+                    {campoSenha}
                   </div>
 
                   {form.perfil === 'Aluno' && (
@@ -286,6 +297,8 @@ export default function Gestao() {
                   )}
                 </>
               )}
+
+              {editandoComoCoordenador && <div className="gestao-grid">{campoSenha}</div>}
 
               {leciona && (
                 <fieldset className="gestao-fieldset">
