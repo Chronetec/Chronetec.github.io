@@ -17,7 +17,11 @@ const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','A
 const weekDays = ['S','T','Q','Q','S','S','D'];
 
 const toIso = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-const prettyDate = (iso) => new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }).format(new Date(`${iso}T12:00:00`));
+// "Quarta-feira, 09 de dezembro": só a primeira letra em maiúscula.
+const prettyDate = (iso) => {
+  const texto = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }).format(new Date(`${iso}T12:00:00`));
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+};
 const emptyForm = (date) => ({ title: '', type: 'evento', date, time: '', description: '', scope: 'pessoal', turmaIds: [], coordenacao: '' });
 
 const DIA = 24 * 60 * 60 * 1000;
@@ -170,6 +174,12 @@ export default function Home({ modo = 'calendario' }) {
     });
   };
 
+  // Num compromisso novo, a janela acompanha a data escolhida: o título e a
+  // lista passam a mostrar esse dia. Na edição, continua no dia do item.
+  const mudarData = (data) => {
+    setForm((atual) => ({ ...atual, date: data }));
+    if (!editingId && /^\d{4}-\d{2}-\d{2}$/.test(data)) setSelectedDate(data);
+  };
   const cancelEdit = () => { setEditingId(null); setForm(emptyForm(selectedDate)); setModalError(''); };
 
   const toggleTurma = (id) => setForm((atual) => ({
@@ -425,7 +435,7 @@ export default function Home({ modo = 'calendario' }) {
               <label htmlFor="event-title">Título</label><input id="event-title" autoFocus required maxLength={120} placeholder="Ex.: Prova de matemática" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
               <div className="modal-columns three">
                 <div><label htmlFor="event-type">Categoria</label><select id="event-type" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>{Object.entries(TIPOS).map(([key, info]) => <option key={key} value={key}>{info.label}</option>)}</select></div>
-                <div><label htmlFor="event-date">Data</label><input id="event-date" type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div>
+                <div><label htmlFor="event-date">Data</label><input id="event-date" type="date" required value={form.date} onChange={(e) => mudarData(e.target.value)} /></div>
                 <div><label htmlFor="event-time">Horário</label><input id="event-time" type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} /></div>
               </div>
 
