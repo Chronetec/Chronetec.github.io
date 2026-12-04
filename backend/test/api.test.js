@@ -373,3 +373,80 @@ describe('gestão de usuários', () => {
     assert.equal((await api().delete('/api/usuarios/me').set(como(t.coordDS))).status, 403);
   });
 });
+
+describe('segurança da autenticação', () => {
+  test('trocar a senha encerra as sessões antigas e devolve um token novo', async () => {
+    const aluno = await cadastrarAluno('Elisa', 'elisa@etec.test', '10020', turma.ds1n);
+    const outroAparelho = (await login('elisa@etec.test', 'senha123')).token;
+    const troca = await api().patch('/api/usuarios/me').set(como(aluno.token)).send({ senhaAtual: 'senha123', novaSenha: 'outra-senha-1' });
+    assert.equal(troca.status, 200);
+    assert.ok(troca.body.token);
+    assert.equal((await api().get('/api/usuarios/me').set(como(outroAparelho))).status, 401);
+    assert.equal((await api().get('/api/usuarios/me').set(como(aluno.token))).status, 401);
+    assert.equal((await api().get('/api/usuarios/me').set(como(troca.body.token))).status, 200);
+  });
+
+  test('desativar a conta pela gestão encerra a sessão aberta', async () => {
+    const aluno = await cadastrarAluno('Fabio', 'fabio@etec.test', '10021', turma.ds1n);
+    assert.equal((await api().patch(`/api/usuarios/${aluno.id}`).set(como(t.admin)).send({ ativo: false })).status, 200);
+    assert.equal((await api().get('/api/usuarios/me').set(como(aluno.token))).status, 401);
+    assert.equal((await api().post('/api/auth/login').send({ login: 'fabio@etec.test', senha: 'senha123' })).status, 403);
+  });
+
+  test('bloqueia o login após várias senhas erradas, mesmo com a senha certa', async () => {
+    await cadastrarAluno('Gabi', 'gabi@etec.test', '10022', turma.ds1n);
+    for (let i = 0; i < 8; i++) {
+      assert.equal((await api().post('/api/auth/login').send({ login: 'gabi@etec.test', senha: 'errada' })).status, 401);
+    }
+    assert.equal((await api().post('/api/auth/login').send({ login: 'gabi@etec.test', senha: 'senha123' })).status, 429);
+  });
+
+  test('recusa tokens adulterados, sem assinatura ou com outro algoritmo', async () => {
+    const [cabecalho, , assinatura] = t.admin.split('.');
+    const corpo = Buffer.from(JSON.stringify({ sub: String(u.admin), v: 0 })).toString('base64url');
+    const semAssinatura = `${Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url')}.${corpo}.`;
+    for (const token of [`${cabecalho}.${corpo}.${assinatura}x`, semAssinatura, 'abc', '']) {
+      assert.equal((await api().get('/api/usuarios/me').set(como(token))).status, 401);
+    }
+  });
+
+  test('senhas novas precisam de pelo menos 8 caracteres', async () => {
+    const res = await api().post('/api/auth/cadastro').send({ nome: 'Curta', email: 'curta@etec.test', rm: '10023', turmaId: turma.ds1n, senha: 'abc1234' });
+    assert.equal(res.status, 400);
+  });
+});
+
+describe('redefinição de senha pela coordenação', () => {
+  test('coordenador redefine a senha de aluno do seu curso, mas não de outro curso', async () => {
+    const aluno = await cadastrarAluno('Kaio', 'kaio@etec.test', '10040', turma.ds2n);
+    const outro = await cadastrarAluno('Lara', 'lara@etec.test', '10041', turma.adm1i);
+    const res = await api().patch(`/api/usuarios/${aluno.id}`).set(como(t.coordDS)).send({ senha: 'redefinida-1' });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal((await api().get('/api/usuarios/me').set(como(aluno.token))).status, 401);
+    await login('kaio@etec.test', 'redefinida-1');
+    assert.equal((await api().patch(`/api/usuarios/${outro.id}`).set(como(t.coordDS)).send({ senha: 'redefinida-1' })).status, 404);
+  });
+
+  test('coordenador não altera turmas nem outros dados de aluno', async () => {
+    const aluno = await cadastrarAluno('Miro', 'miro@etec.test', '10042', turma.ds2n);
+    assert.equal((await api().patch(`/api/usuarios/${aluno.id}`).set(como(t.coordDS)).send({ turmaIds: [turma.ds1n] })).status, 403);
+    assert.equal((await api().patch(`/api/usuarios/${aluno.id}`).set(como(t.coordDS)).send({ nome: 'Outro Nome' })).status, 403);
+  });
+});
+
+describe('entradas maliciosas', () => {
+  test('ids fora do intervalo do banco e corpos grandes não causam erro interno', async () => {
+    assert.equal((await api().get('/api/compromissos/99999999999999').set(como(t.admin))).status, 400);
+    assert.equal((await api().get('/api/compromissos?turmaId=99999999999999').set(como(t.admin))).status, 400);
+    assert.equal((await api().get('/api/compromissos?turmaId=1%20OR%201=1').set(como(t.admin))).status, 400);
+    const grande = await api().post('/api/compromissos').set(como(t.admin)).set('Content-Type', 'application/json').send(JSON.stringify({ title: 'x', description: 'a'.repeat(30000) }));
+    assert.equal(grande.status, 413);
+  });
+
+  test('injeção de SQL no login e na busca não tem efeito', async () => {
+    assert.equal((await api().post('/api/auth/login').send({ login: "' OR 1=1 --", senha: "' OR 1=1 --" })).status, 401);
+    const busca = await api().get(`/api/usuarios?busca=${encodeURIComponent("%' OR 1=1 --")}`).set(como(t.admin));
+    assert.equal(busca.status, 200);
+    assert.equal(busca.body.length, 0);
+  });
+});

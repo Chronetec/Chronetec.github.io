@@ -20,9 +20,9 @@ const VE_TUDO = new Set(['Secretaria', 'Admin']);
 // Carrega quem é o usuário e o que ele alcança (turma, turmas lecionadas,
 // coordenações). Lido do banco a cada requisição para refletir mudanças de
 // perfil ou desativação imediatamente.
-export async function carregarContexto(usuarioId) {
+export async function carregarContexto(usuarioId, sessaoVersao) {
   const { rows } = await query(
-    `SELECT u.id, u.nome, u.perfil, u.ativo, u.turma_id, t.curso AS turma_curso, t.periodo AS turma_periodo, t.serie AS turma_serie
+    `SELECT u.id, u.nome, u.perfil, u.ativo, u.sessao_versao, u.turma_id, t.curso AS turma_curso, t.periodo AS turma_periodo, t.serie AS turma_serie
        FROM usuarios u LEFT JOIN turmas t ON t.id = u.turma_id
       WHERE u.id = $1`,
     [usuarioId],
@@ -30,6 +30,8 @@ export async function carregarContexto(usuarioId) {
   const usuario = rows[0];
   if (!usuario) throw new ErroHttp(401, 'Conta não encontrada. Faça login novamente.');
   if (!usuario.ativo) throw new ErroHttp(401, 'Esta conta foi desativada. Procure a coordenação.');
+  // Token emitido antes de uma troca de senha, de perfil ou de uma desativação.
+  if (sessaoVersao !== usuario.sessao_versao) throw new ErroHttp(401, 'Sua sessão foi encerrada. Faça login novamente.');
 
   const [lecionadas, coordenacoes] = await Promise.all([
     query(

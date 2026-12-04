@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { query, transacao } from '../db/index.js';
 import { ErroHttp } from '../errors.js';
 import { chaveCoordenacao } from '../dominio.js';
-import { exigirAutenticacao } from '../middleware/auth.js';
+import { exigirAutenticacao, gerarToken } from '../middleware/auth.js';
 import { coordena, opcoesDePublicacao, perfisCriaveis, podeGerenciarUsuarios } from '../permissoes.js';
 import { buscarTurmas, listarTurmas } from '../turmas.js';
 import { carregarUsuario, carregarUsuarios } from '../usuarios.js';
@@ -51,12 +51,17 @@ rotasUsuarios.patch('/me', async (req, res) => {
     const { rows } = await query('SELECT senha_hash FROM usuarios WHERE id = $1', [req.ctx.id]);
     if (!(await bcrypt.compare(dados.senhaAtual, rows[0].senha_hash))) throw new ErroHttp(400, 'A senha atual está incorreta.');
   }
-  await query(
+  // Trocar a senha encerra as sessões abertas em outros aparelhos; este
+  // aparelho recebe um token novo.
+  const { rows } = await query(
     `UPDATE usuarios SET nome = COALESCE($1, nome), turma_id = COALESCE($2, turma_id),
-            senha_hash = COALESCE($3, senha_hash) WHERE id = $4`,
+            senha_hash = COALESCE($3, senha_hash),
+            sessao_versao = sessao_versao + CASE WHEN $3::text IS NULL THEN 0 ELSE 1 END
+      WHERE id = $4 RETURNING sessao_versao`,
     [dados.nome ?? null, dados.turmaId ?? null, dados.novaSenha ? await bcrypt.hash(dados.novaSenha, 10) : null, req.ctx.id],
   );
-  res.json(await carregarUsuario(req.ctx.id));
+  const usuario = await carregarUsuario(req.ctx.id);
+  res.json(dados.novaSenha ? { ...usuario, token: gerarToken(req.ctx.id, rows[0].sessao_versao) } : usuario);
 });
 
 // Só alunos excluem a própria conta; as demais são desativadas pela gestão.
@@ -215,17 +220,25 @@ rotasUsuarios.patch('/:id', async (req, res) => {
   if (alvo.id === req.ctx.id) throw new ErroHttp(403, 'Altere a sua própria conta pela página de perfil.');
   if (alvo.perfil === 'Admin') throw new ErroHttp(403, 'A conta Admin não pode ser alterada por aqui.');
 
-  // Coordenador: só ajusta as turmas que um professor leciona dentro dos
-  // cursos/períodos que coordena; as demais turmas do professor são mantidas.
+  // Coordenador: ajusta as turmas que um professor leciona dentro dos
+  // cursos/períodos que coordena (as demais turmas são mantidas) e redefine a
+  // senha de professores e alunos que gerencia.
   if (req.ctx.perfil === 'Coordenador') {
-    const camposProibidos = Object.keys(dados).filter((campo) => campo !== 'turmaIds' && dados[campo] !== undefined);
-    if (alvo.perfil !== 'Professor' || camposProibidos.length) {
-      throw new ErroHttp(403, 'A coordenação só pode ajustar as turmas que os professores lecionam.');
+    const camposProibidos = Object.keys(dados).filter((campo) => !['turmaIds', 'senha'].includes(campo) && dados[campo] !== undefined);
+    if (camposProibidos.length || (dados.turmaIds !== undefined && alvo.perfil !== 'Professor')) {
+      throw new ErroHttp(403, 'A coordenação só pode ajustar as turmas dos professores e redefinir senhas.');
     }
-    const pedidas = await buscarTurmas(dados.turmaIds ?? []);
-    validarTurmasAtribuiveis(req.ctx, pedidas);
-    const mantidas = alvo.turmasLecionadas.filter((turma) => !coordena(req.ctx, turma.curso, turma.periodo));
-    await transacao((q) => gravarVinculos(q, id, { turmaIds: [...mantidas, ...pedidas].map((turma) => turma.id) }));
+    await transacao(async (q) => {
+      if (dados.turmaIds !== undefined) {
+        const pedidas = await buscarTurmas(dados.turmaIds);
+        validarTurmasAtribuiveis(req.ctx, pedidas);
+        const mantidas = alvo.turmasLecionadas.filter((turma) => !coordena(req.ctx, turma.curso, turma.periodo));
+        await gravarVinculos(q, id, { turmaIds: [...mantidas, ...pedidas].map((turma) => turma.id) });
+      }
+      if (dados.senha) {
+        await q('UPDATE usuarios SET senha_hash = $1, sessao_versao = sessao_versao + 1 WHERE id = $2', [await bcrypt.hash(dados.senha, 10), id]);
+      }
+    });
     return res.json(await carregarUsuario(id));
   }
 
@@ -244,7 +257,8 @@ rotasUsuarios.patch('/:id', async (req, res) => {
     await q(
       `UPDATE usuarios
           SET nome = $1, email = $2, rm = $3, perfil = $4, turma_id = $5, ativo = $6,
-              senha_hash = COALESCE($7, senha_hash)
+              senha_hash = COALESCE($7, senha_hash),
+              sessao_versao = sessao_versao + CASE WHEN $9 THEN 1 ELSE 0 END
         WHERE id = $8`,
       [
         dados.nome ?? alvo.nome,
@@ -255,6 +269,8 @@ rotasUsuarios.patch('/:id', async (req, res) => {
         dados.ativo ?? alvo.ativo,
         dados.senha ? await bcrypt.hash(dados.senha, 10) : null,
         id,
+        // Nova senha, troca de perfil ou desativação encerram as sessões abertas.
+        Boolean(dados.senha) || perfil !== alvo.perfil || dados.ativo === false,
       ],
     );
     await gravarVinculos(q, id, vinculos);

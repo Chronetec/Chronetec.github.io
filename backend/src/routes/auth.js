@@ -25,6 +25,30 @@ const esquemaLogin = z.object({
   senha: z.string({ error: 'Informe sua senha.' }).min(1, 'Informe sua senha.'),
 });
 
+// Hash usado quando o login não existe, para que a resposta demore o mesmo
+// tempo e não revele quais e-mails ou RMs estão cadastrados.
+const HASH_FICTICIO = bcrypt.hashSync('chronetec-conta-inexistente', 10);
+
+// Falhas de login guardadas no banco: valem para todas as instâncias da
+// Vercel (o limitador em memória abaixo vale só para uma instância).
+const MAX_FALHAS = 8;
+const JANELA_FALHAS = '15 minutes';
+
+async function verificarBloqueio(chave) {
+  const { rows } = await query(
+    `SELECT COUNT(*)::int AS falhas FROM tentativas_login WHERE chave = $1 AND criado_em > NOW() - $2::interval`,
+    [chave, JANELA_FALHAS],
+  );
+  if (rows[0].falhas >= MAX_FALHAS) {
+    throw new ErroHttp(429, 'Muitas tentativas incorretas. Aguarde 15 minutos e tente novamente.');
+  }
+}
+
+async function registrarFalha(chave) {
+  await query('INSERT INTO tentativas_login (chave) VALUES ($1)', [chave]);
+  await query("DELETE FROM tentativas_login WHERE criado_em < NOW() - INTERVAL '1 day'");
+}
+
 // Limita tentativas de login/cadastro por IP para dificultar ataques de força bruta.
 const limitador = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -57,16 +81,23 @@ rotasAuth.post('/cadastro', limitador, async (req, res) => {
     [dados.nome, dados.email, dados.rm, dados.turmaId, senhaHash],
   );
   const usuario = await carregarUsuario(rows[0].id);
-  res.status(201).json({ token: gerarToken(usuario), usuario });
+  res.status(201).json({ token: gerarToken(usuario.id), usuario });
 });
 
 rotasAuth.post('/login', limitador, async (req, res) => {
   const { login, senha } = esquemaLogin.parse(req.body ?? {});
-  const { rows } = await query('SELECT id, ativo, senha_hash FROM usuarios WHERE email = $1 OR rm = $1', [login]);
+  const chave = `${login}|${req.ip}`.slice(0, 250);
+  await verificarBloqueio(chave);
+
+  const { rows } = await query('SELECT id, ativo, senha_hash, sessao_versao FROM usuarios WHERE email = $1 OR rm = $1', [login]);
   const conta = rows[0];
-  const senhaConfere = conta ? await bcrypt.compare(senha, conta.senha_hash) : false;
-  if (!senhaConfere) throw new ErroHttp(401, 'E-mail/RM ou senha incorretos.');
+  const senhaConfere = await bcrypt.compare(senha, conta?.senha_hash ?? HASH_FICTICIO);
+  if (!conta || !senhaConfere) {
+    await registrarFalha(chave);
+    throw new ErroHttp(401, 'E-mail/RM ou senha incorretos.');
+  }
   if (!conta.ativo) throw new ErroHttp(403, 'Esta conta foi desativada. Procure a coordenação.');
+  await query('DELETE FROM tentativas_login WHERE chave = $1', [chave]);
   const usuario = await carregarUsuario(conta.id);
-  res.json({ token: gerarToken(usuario), usuario });
+  res.json({ token: gerarToken(conta.id, conta.sessao_versao), usuario });
 });

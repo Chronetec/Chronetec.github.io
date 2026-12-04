@@ -49,6 +49,10 @@ CREATE TABLE IF NOT EXISTS usuarios (
   CHECK ((perfil = 'Aluno') = (turma_id IS NOT NULL))
 );
 
+-- Versão da sessão: muda quando a senha, o perfil ou o acesso da conta mudam,
+-- e invalida os tokens emitidos antes da mudança.
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS sessao_versao INTEGER NOT NULL DEFAULT 0;
+
 -- Existe no máximo uma conta Admin em todo o sistema.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_admin_unico ON usuarios ((perfil)) WHERE perfil = 'Admin';
 
@@ -96,6 +100,15 @@ CREATE TABLE IF NOT EXISTS compromisso_turmas (
 CREATE INDEX IF NOT EXISTS idx_compromissos_data ON compromissos (data);
 CREATE INDEX IF NOT EXISTS idx_compromissos_autor ON compromissos (autor_id);
 CREATE INDEX IF NOT EXISTS idx_compromisso_turmas_turma ON compromisso_turmas (turma_id);
+
+-- Falhas de login recentes. Guardadas no banco para que o limite de tentativas
+-- valha para todas as instâncias da função serverless.
+CREATE TABLE IF NOT EXISTS tentativas_login (
+  chave      VARCHAR(250) NOT NULL,
+  criado_em  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_tentativas_login ON tentativas_login (chave, criado_em);
 
 CREATE TABLE IF NOT EXISTS schema_versao (
   versao        INTEGER PRIMARY KEY,

@@ -29,7 +29,7 @@ app.get('/', (req, res) => res.redirect('/api'));
 app.get('/api', (req, res) => {
   res.json({
     nome: 'Chronetec API',
-    versao: '2.0.0',
+    versao: '2.1.0',
     rotas: [
       'GET  /api/health',
       'GET  /api/meta',

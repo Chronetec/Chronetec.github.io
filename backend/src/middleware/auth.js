@@ -3,9 +3,11 @@ import { config } from '../config.js';
 import { ErroHttp } from '../errors.js';
 import { carregarContexto } from '../permissoes.js';
 
-export function gerarToken(usuario) {
-  return jwt.sign({}, config.jwtSegredo, {
-    subject: String(usuario.id),
+// O token carrega só o id e a versão da sessão (ver usuarios.sessao_versao).
+export function gerarToken(id, sessaoVersao = 0) {
+  return jwt.sign({ v: sessaoVersao }, config.jwtSegredo, {
+    algorithm: 'HS256',
+    subject: String(id),
     expiresIn: config.jwtValidade,
   });
 }
@@ -17,14 +19,14 @@ export async function exigirAutenticacao(req, res, next) {
   if (esquema !== 'Bearer' || !token) {
     return next(new ErroHttp(401, 'Faça login para continuar.'));
   }
-  let usuarioId;
+  let conteudo;
   try {
-    usuarioId = Number(jwt.verify(token, config.jwtSegredo).sub);
+    conteudo = jwt.verify(token, config.jwtSegredo, { algorithms: ['HS256'] });
   } catch {
     return next(new ErroHttp(401, 'Sessão expirada. Faça login novamente.'));
   }
   try {
-    req.ctx = await carregarContexto(usuarioId);
+    req.ctx = await carregarContexto(Number(conteudo.sub), conteudo.v);
     return next();
   } catch (erro) {
     return next(erro);

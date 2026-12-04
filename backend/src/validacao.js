@@ -18,12 +18,16 @@ export const rmOpcional = rm.optional().nullable().or(z.literal('').transform(()
 
 export const senha = z
   .string({ error: 'Informe a senha.' })
-  .min(6, 'A senha deve ter pelo menos 6 caracteres.')
+  .min(8, 'A senha deve ter pelo menos 8 caracteres.')
   .max(72, 'A senha deve ter no máximo 72 caracteres.');
 
-export const id = z.coerce.number({ error: 'Identificador inválido.' }).int().positive('Identificador inválido.');
+// Maior valor de uma coluna INTEGER do PostgreSQL: acima disso o banco
+// recusaria a consulta com erro interno.
+const MAX_INT = 2147483647;
 
-export const turmaId = z.number({ error: 'Escolha a turma.' }).int().positive('Escolha a turma.');
+export const id = z.coerce.number({ error: 'Identificador inválido.' }).int().positive('Identificador inválido.').max(MAX_INT, 'Identificador inválido.');
+
+export const turmaId = z.number({ error: 'Escolha a turma.' }).int().positive('Escolha a turma.').max(MAX_INT, 'Turma inválida.');
 
 export const listaDeTurmas = z.array(turmaId).max(54);
 

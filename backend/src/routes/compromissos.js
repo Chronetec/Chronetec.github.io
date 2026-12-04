@@ -38,7 +38,7 @@ const esquemaFiltro = z.object({
   year: z.coerce.number().int().min(1900).max(2999).optional(),
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
-  turmaId: z.coerce.number().int().positive().optional(),
+  turmaId: v.id.optional(),
 });
 
 // Datas e horários saem como texto para não sofrerem conversão de fuso horário.

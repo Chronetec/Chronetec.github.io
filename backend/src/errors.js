@@ -20,6 +20,13 @@ export function tratarErros(erro, req, res, next) {
   if (erro?.type === 'entity.parse.failed') {
     return res.status(400).json({ erro: 'Corpo da requisição em JSON inválido.' });
   }
+  if (erro?.type === 'entity.too.large') {
+    return res.status(413).json({ erro: 'Dados grandes demais.' });
+  }
+  // Demais erros do leitor do corpo (codificação, tipo de conteúdo etc.).
+  if (erro?.expose && erro.status >= 400 && erro.status < 500) {
+    return res.status(erro.status).json({ erro: 'Requisição inválida.' });
+  }
   // Violação de UNIQUE no PostgreSQL.
   if (erro?.code === '23505') {
     return res.status(409).json({ erro: 'Registro já existente.' });
