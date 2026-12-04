@@ -73,6 +73,7 @@ A Chronetec oferece um painel digital centralizado, acessível no computador ou 
 - a **coordenação** de cada curso e período acompanha e gerencia tudo o que é publicado para as suas turmas;
 - a **secretaria** divulga os eventos de toda a escola (feiras, conselhos de classe, festas);
 - qualquer pessoa pode anotar **compromissos pessoais**, que só ela vê;
+- ao marcar uma prova ou um evento, o sistema **avisa se as mesmas turmas já têm outro compromisso naquele dia** (por exemplo, uma prova marcada no dia de uma palestra), atacando diretamente o problema que motivou o projeto;
 - os compromissos aparecem em duas visões: o **calendário anual** (um mês por vez no celular) e a **agenda**, uma lista separada por dia com tudo o que acontece em cada data;
 - a interface tem **modo claro e modo escuro**, que segue o tema do sistema na primeira visita;
 - os compromissos são identificados por cores (prova, tarefa, prazo e evento) e os dados ficam em um **banco de dados PostgreSQL** na nuvem, com senhas criptografadas.
@@ -509,6 +510,7 @@ Arquivos: [`chronetec-logo.svg`](./frontend/public/chronetec-logo.svg) (logotipo
 | **Foco e rótulos** | Estados de foco visíveis, rótulos em todos os campos e `aria-label` nos botões só com ícone. |
 | **Navegação por teclado** | Link "Pular para o conteúdo principal" e menu móvel com `aria-expanded`/`aria-controls`. |
 | **Mensagens dinâmicas** | Erros e avisos dos formulários anunciados por leitores de tela (`role="alert"` / `role="status"`). |
+| **Janelas (modais)** | Fecham com Esc, mantêm o foco do teclado dentro da janela, devolvem o foco ao fechar e pedem confirmação antes de excluir compromissos. Ações concluídas são anunciadas em um aviso (`role="status"`). |
 | **Sem emojis na interface** | Todos os símbolos são SVG vetoriais. |
 | **Movimento reduzido** | Respeito a `prefers-reduced-motion`. |
 | **Modo escuro** | Tema escuro em todas as telas do aplicativo, com cores definidas por variáveis CSS; a escolha fica salva no navegador e, na primeira visita, segue o tema do sistema. A página de apresentação permanece no tema claro. |
