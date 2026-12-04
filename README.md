@@ -61,7 +61,7 @@ A **Chronetec** é uma aplicação web desenvolvida no Projeto Integrador para a
 Estudantes do ensino médio e técnico convivem com muitas disciplinas e prazos simultâneos. Hoje as datas de provas e entregas ficam espalhadas em murais físicos, fotos da lousa e grupos de mensagens. Isso causa:
 
 - esquecimento de prazos de entrega e relatórios;
-- acúmulo de avaliações no mesmo dia, marcadas por professores diferentes;
+- acúmulo de avaliações no mesmo dia, marcadas por professores diferentes, e provas marcadas em dias de palestras e eventos;
 - dificuldade da coordenação e da secretaria para enxergar o calendário do bimestre como um todo.
 
 ### A solução
@@ -73,6 +73,8 @@ A Chronetec oferece um painel digital centralizado, acessível no computador ou 
 - a **coordenação** de cada curso e período acompanha e gerencia tudo o que é publicado para as suas turmas;
 - a **secretaria** divulga os eventos de toda a escola (feiras, conselhos de classe, festas);
 - qualquer pessoa pode anotar **compromissos pessoais**, que só ela vê;
+- os compromissos aparecem em duas visões: o **calendário anual** (um mês por vez no celular) e a **agenda**, uma lista separada por dia com tudo o que acontece em cada data;
+- a interface tem **modo claro e modo escuro**, que segue o tema do sistema na primeira visita;
 - os compromissos são identificados por cores (prova, tarefa, prazo e evento) e os dados ficam em um **banco de dados PostgreSQL** na nuvem, com senhas criptografadas.
 
 ### Público-alvo
@@ -91,7 +93,7 @@ A escola tem seis cursos técnicos (**DS**, **ADM**, **LOG**, **ELO**, **ELT** e
 | :--- | :--- | :--- | :--- | :--- |
 | **Aluno** | Ele mesmo, na tela de cadastro (escolhe curso, período e série). | Sua turma, seu curso no seu período, a escola e os próprios compromissos pessoais. | Somente compromissos pessoais. | Somente os próprios. |
 | **Professor** | Pela coordenação ou pelo Admin, que definem as turmas que leciona. | As turmas que leciona, os cursos dessas turmas, a escola e os próprios pessoais. | Pessoais e para as turmas que leciona. | Somente o que ele mesmo criou (nunca itens da coordenação ou da secretaria). |
-| **Coordenador** | Pelo Admin, que define os cursos e períodos coordenados (ex.: DS Noturno). Cada curso e período pode ter um coordenador diferente. | Tudo dos cursos e períodos que coordena, a escola e os próprios pessoais. | Pessoais, para as turmas e para o curso e período que coordena. | Tudo o que for das suas turmas e cursos, de qualquer autor. Eventos da escola ficam só para leitura. Também cria professores e define as turmas deles. |
+| **Coordenador** | Pelo Admin, que define os cursos e períodos coordenados (ex.: DS Noturno). Cada curso e período pode ter um coordenador diferente. | Tudo dos cursos e períodos que coordena, a escola e os próprios pessoais. | Pessoais, para as turmas e para o curso e período que coordena. | Tudo o que for das suas turmas e cursos, de qualquer autor. Eventos da escola ficam só para leitura. Também cria professores, define as turmas deles e redefine a senha de professores e alunos dos seus cursos. |
 | **Secretaria** | Pelo Admin. | Todos os compromissos institucionais da escola. | Pessoais e eventos para **toda a escola**. | Os eventos da escola e o que ela mesma criou. |
 | **Admin** | Conta única, criada pela própria API a partir das variáveis de ambiente `ADMIN_*`. | Todos os compromissos institucionais. | Qualquer alcance. | Todos os compromissos institucionais; gerencia todas as contas (cria, edita, redefine senha, desativa). |
 
@@ -122,14 +124,15 @@ O desenvolvimento foi incremental, em etapas curtas, com versionamento no GitHub
 
 | Etapa | Procedimentos |
 | :--- | :--- |
-| **1. Levantamento de necessidades** | Observação da rotina escolar e conversa com estudantes sobre como as datas de provas e entregas são divulgadas. Definição do problema e do público-alvo. |
+| **1. Levantamento de necessidades** | A necessidade partiu da própria escola: a comunicação de datas é um ponto fraco da Etec Bento Quirino, e é comum, por exemplo, provas serem marcadas no mesmo dia de palestras por falta de um lugar único com o calendário de todos. Em conversa com a coordenação do curso, ouvimos que uma plataforma que centralizasse as datas e os eventos de cada pessoa seria muito útil para os coordenadores e para todo o ambiente escolar. A partir disso definimos o problema, o público-alvo e, em seguida, as regras de negócio (perfis e permissões), a identidade visual e as demais etapas. |
 | **2. Identidade visual e prototipação** | Criação do nome, do logotipo, da paleta de cores e da tipografia; esboço das telas (landing page, login, cadastro, calendário e perfil). |
 | **3. Frontend** | Implementação das telas em React com Vite, componentização, design system com variáveis CSS, responsividade (de 320 px a 1920 px) e acessibilidade. Primeira publicação no GitHub Pages. |
 | **4. Modelagem do banco de dados** | Definição das entidades (cursos, turmas, usuários, vínculos de professores e coordenadores, compromissos e seus alcances), relacionamentos e restrições (unicidade de e-mail e RM, perfis e categorias válidos, um único Admin). |
 | **5. Backend (API REST)** | Implementação da API em Node.js com Express: autenticação com JWT, criptografia de senhas com bcrypt, validação dos dados com Zod, tratamento de erros e regras de visibilidade e edição para os cinco perfis (Aluno, Professor, Coordenador, Secretaria e Admin). |
 | **6. Integração** | Substituição do armazenamento local (`localStorage`) pelas chamadas à API; rotas protegidas; escolha do alcance ao publicar; filtro por turma; tela de gestão de usuários; mensagens de erro e estados de carregamento. |
-| **7. Testes** | 41 testes automatizados da API (`node:test` + Supertest) cobrindo as permissões de cada perfil e a migração do banco, executados com PGlite e também contra PostgreSQL real; teste manual de ponta a ponta no navegador com uma conta de cada perfil, no computador e no celular. |
-| **8. Publicação** | Frontend no GitHub Pages e API na Vercel, com banco PostgreSQL no Neon; integração contínua com GitHub Actions. |
+| **7. Testes** | 50 testes automatizados da API (`node:test` + Supertest) cobrindo as permissões de cada perfil, a autenticação, entradas maliciosas e a migração do banco, executados com PGlite e também contra PostgreSQL real; teste manual de ponta a ponta no navegador com uma conta de cada perfil, no computador e no celular, nos modos claro e escuro. |
+| **8. QA e teste de segurança** | Revisão de usabilidade e acessibilidade (tamanho das fontes, contraste, modo escuro, página 404, navegação após o logout) e um teste de intrusão básico da API: injeção de SQL, acesso a dados de outros usuários (IDOR), escalada de privilégio, tokens adulterados, força bruta no login, CORS, cabeçalhos de segurança e entradas fora do esperado. As falhas encontradas foram corrigidas e viraram testes automatizados. |
+| **9. Publicação** | Frontend no GitHub Pages e API na Vercel, com banco PostgreSQL no Neon; integração contínua com GitHub Actions. |
 
 ---
 
@@ -227,7 +230,13 @@ As contas são criadas pelo script `npm run seed:demo` (ver a seção 11).
 - **Frontend:** site estático servido pela CDN do GitHub Pages; o roteamento das páginas é feito no navegador (SPA), com `public/404.html` resolvendo links diretos como `/login`.
 - **Backend:** função serverless da Vercel (runtime Node.js 22). Não há servidor ligado o tempo todo: a função sobe sob demanda e escala automaticamente. A mesma aplicação Express roda localmente com `npm run dev`.
 - **Banco:** PostgreSQL serverless do Neon (plano gratuito), acessado com TLS.
-- **Segurança:** senhas guardadas apenas como hash bcrypt; autenticação por token JWT com validade de 7 dias; CORS restrito ao domínio do frontend; limite de 30 tentativas de login/cadastro a cada 15 minutos por IP; cabeçalhos de segurança com Helmet; validação de todas as entradas.
+- **Segurança:**
+  - senhas guardadas apenas como hash bcrypt, com no mínimo 8 caracteres;
+  - autenticação por token JWT (HS256) com validade de 7 dias; trocar ou redefinir a senha, mudar o perfil ou desativar a conta encerra na hora as sessões abertas (versão da sessão gravada no banco);
+  - limite de tentativas de login guardado no banco (8 erros em 15 minutos por conta e IP), que vale para todas as instâncias da Vercel, além de um limite geral por IP;
+  - o login leva o mesmo tempo para contas que existem e que não existem, para não revelar quem está cadastrado;
+  - CORS restrito ao domínio do frontend, cabeçalhos de segurança com Helmet e validação de todas as entradas com Zod (incluindo limites de tamanho e de valores numéricos);
+  - no frontend: política de segurança de conteúdo (CSP) no site publicado, rotas protegidas que conferem a validade do token, página 404 e redirecionamento de quem já está logado para fora das telas de login e cadastro.
 
 ### 7.5 Serviços externos e integrações necessários
 
@@ -262,18 +271,21 @@ Chronetec.github.io/
 │   ├── vite.config.js              # Configuração do Vite
 │   ├── .env.production             # VITE_API_URL usado no build publicado
 │   ├── vercel.json                 # Opcional: permite publicar o frontend na Vercel
-│   ├── public/                     # Logotipo, favicon e 404.html do GitHub Pages
+│   ├── public/                     # Logotipos (claro e escuro), favicon, 404.html do GitHub Pages e inicio.js (tema e rota antes do React)
 │   └── src/
 │       ├── main.jsx / App.jsx      # Entrada e rotas (React Router)
 │       ├── index.css               # Tokens da identidade visual
 │       ├── services/api.js         # Cliente HTTP da API e controle da sessão (token)
 │       ├── services/escola.js      # Categorias, alcances e textos dos perfis
+│       ├── services/tema.js        # Modo claro/escuro
 │       └── components/
 │           ├── Welcome/            # Landing page
 │           ├── Login/ Cadastro/    # Autenticação (cadastro de aluno com curso, período e série)
-│           ├── Home/               # Calendário acadêmico, publicação por alcance e filtro por turma
+│           ├── Home/               # Calendário anual, Agenda (lista por dia), publicação por alcance e filtro por turma
 │           ├── Perfil/             # Dados da conta, turma e troca de senha
 │           ├── Gestao/             # Gestão de usuários (Admin e coordenação)
+│           ├── NaoEncontrada/      # Página 404
+│           ├── TemaToggle.jsx      # Botão de modo claro/escuro
 │           ├── RotaProtegida.jsx   # Bloqueia páginas para quem não fez login
 │           └── icons/UiIcons.jsx   # Ícones SVG (nenhum emoji)
 ├── backend/                        # API REST (Node.js + Express)
@@ -362,7 +374,7 @@ Base: `https://chronetec-github-io.vercel.app/api`. Todas as respostas são JSON
 | `GET` 🔒 | `/api/usuarios?perfil=&busca=` | Gestão: lista as contas que o usuário gerencia (Admin: todas; coordenador: professores e alunos dos seus cursos). |
 | `GET` 🔒 | `/api/usuarios/:id` | Gestão: uma conta com seus vínculos. |
 | `POST` 🔒 | `/api/usuarios` | Gestão: cria conta. Admin cria Aluno, Professor, Coordenador e Secretaria; coordenador cria Professor. Corpo: `nome`, `email`, `rm`, `perfil`, `senha`, `turmaId`, `turmaIds`, `coordenacoes`. |
-| `PATCH` 🔒 | `/api/usuarios/:id` | Gestão: altera a conta (Admin: todos os campos, inclusive `ativo` e senha; coordenador: só as turmas dos professores, dentro dos seus cursos). |
+| `PATCH` 🔒 | `/api/usuarios/:id` | Gestão: altera a conta (Admin: todos os campos, inclusive `ativo` e senha; coordenador: as turmas dos professores, dentro dos seus cursos, e a senha de professores e alunos que gerencia). |
 | `GET` 🔒 | `/api/compromissos?year=2026&turmaId=` | Compromissos visíveis para o usuário no ano (também aceita `from` e `to`; `turmaId` filtra por turma). |
 | `GET` 🔒 | `/api/compromissos/:id` | Um compromisso. |
 | `POST` 🔒 | `/api/compromissos` | Cria. Corpo: `title`, `type`, `date` (AAAA-MM-DD), `time` (HH:MM, opcional), `description`, `scope` (`pessoal`, `turma`, `curso` ou `escola`), `turmaIds` (escopo turma), `course` e `period` (escopo curso). |
@@ -499,6 +511,8 @@ Arquivos: [`chronetec-logo.svg`](./frontend/public/chronetec-logo.svg) (logotipo
 | **Mensagens dinâmicas** | Erros e avisos dos formulários anunciados por leitores de tela (`role="alert"` / `role="status"`). |
 | **Sem emojis na interface** | Todos os símbolos são SVG vetoriais. |
 | **Movimento reduzido** | Respeito a `prefers-reduced-motion`. |
+| **Modo escuro** | Tema escuro em todas as telas do aplicativo, com cores definidas por variáveis CSS; a escolha fica salva no navegador e, na primeira visita, segue o tema do sistema. A página de apresentação permanece no tema claro. |
+| **Legibilidade** | Números do calendário, marcadores coloridos e textos de apoio ampliados; a agenda oferece uma leitura em lista, dia a dia. |
 
 A landing page foi verificada sem rolagem horizontal e sem elementos fora da área visível em 320×568, 390×844, 768×1024, 1366×768 e 1920×1080. No calendário, os doze meses viram um carrossel mensal com gesto de deslizar em telas de até 860 px.
 
