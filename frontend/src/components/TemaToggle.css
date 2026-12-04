@@ -1,3 +1,7 @@
 .tema-toggle { width: 40px; height: 40px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); color: var(--text-2); cursor: pointer; transition: background .15s, color .15s; }
 .tema-toggle:hover { color: var(--primary); background: var(--primary-soft); }
 .tema-toggle.com-rotulo { width: 100%; height: 44px; padding: 0 13px; justify-content: flex-start; border: 0; background: transparent; font-size: 14px; font-weight: 700; }
+/* Na sidebar, o botão segue o mesmo visual dos itens do menu. */
+.tema-toggle.com-rotulo { min-height: 43px; height: auto; border-radius: 10px; color: var(--text-3); }
+.tema-toggle.com-rotulo:hover, .tema-toggle.com-rotulo:focus-visible { color: var(--primary); background: var(--primary-soft); }
+.tema-toggle.com-rotulo svg { flex: 0 0 auto; }

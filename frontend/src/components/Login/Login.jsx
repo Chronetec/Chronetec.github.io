@@ -60,12 +60,13 @@ const Login = () => {
             <input id="login-email" autoComplete="username" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="seuemail@etec.sp.gov.br" />
           </div>
 
-          <div className="label-row"><label className="field-label" htmlFor="login-password">Senha</label><button type="button" onClick={() => setAviso('Por segurança, a senha é redefinida pela escola: procure a coordenação do seu curso (alunos e professores) ou a administração do sistema. Você recebe uma senha provisória e pode trocá-la depois em Meu perfil.')}>Esqueci minha senha</button></div>
+          <label className="field-label" htmlFor="login-password">Senha</label>
           <div className="auth-field">
             <span className="field-icon"><LockIcon size={15} /></span>
             <input id="login-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required value={form.senha} onChange={(e) => setForm({ ...form, senha: e.target.value })} placeholder="Digite sua senha" />
             <button type="button" className="show-password" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}>{showPassword ? 'Ocultar' : 'Mostrar'}</button>
           </div>
+          <div className="esqueci-senha"><button type="button" onClick={() => setAviso('Por segurança, a senha é redefinida pela escola: procure a coordenação do seu curso (alunos e professores) ou a administração do sistema. Você recebe uma senha provisória e pode trocá-la depois em Meu perfil.')}>Esqueci minha senha</button></div>
 
           {error && <p className="form-error" role="alert">{error}</p>}
           {aviso && <p className="form-info" role="status">{aviso}</p>}

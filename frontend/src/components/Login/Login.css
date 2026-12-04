@@ -68,3 +68,8 @@
 .auth-submit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .auth-tema { position: absolute; right: 30px; top: 24px; }
 @media (max-width: 830px) { .auth-tema { right: 18px; top: 22px; } }
+
+/* "Esqueci minha senha" logo abaixo do campo de senha, alinhado à direita. */
+.esqueci-senha { margin: 8px 0 16px; display: flex; justify-content: flex-end; }
+.esqueci-senha button { padding: 2px 0; border: 0; background: none; color: var(--primary); font-size: 13px; font-weight: 700; cursor: pointer; }
+.esqueci-senha button:hover { text-decoration: underline; }

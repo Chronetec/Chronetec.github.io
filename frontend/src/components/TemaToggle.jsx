@@ -14,7 +14,7 @@ export default function TemaToggle({ className = '', comRotulo = false }) {
   };
   const rotulo = escuro ? 'Usar modo claro' : 'Usar modo escuro';
   return (
-    <button type="button" className={`tema-toggle ${comRotulo ? 'com-rotulo' : ''} ${className}`} onClick={alternar} aria-label={rotulo} title={rotulo} aria-pressed={escuro}>
+    <button type="button" className={`tema-toggle ${comRotulo ? 'com-rotulo' : ''} ${className}`} onClick={alternar} aria-label={rotulo} title={comRotulo ? undefined : rotulo} aria-pressed={escuro}>
       {escuro ? <SunIcon size={17} /> : <MoonIcon size={17} />}
       {comRotulo && <span>{escuro ? 'Modo claro' : 'Modo escuro'}</span>}
     </button>

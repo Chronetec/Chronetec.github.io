@@ -1,5 +1,5 @@
 .dialogo-fundo { position: fixed; inset: 0; z-index: 200; padding: 18px; display: grid; place-items: center; background: var(--overlay); backdrop-filter: blur(3px); }
-.dialogo { width: min(420px, 100%); padding: 24px; border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); animation: dialogo-entra .16s ease-out; }
+.dialogo { width: min(420px, 100%); padding: 24px; text-align: left; border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); animation: dialogo-entra .16s ease-out; }
 .dialogo:focus { outline: none; }
 .dialogo h2 { margin: 0 0 8px; font-size: 19px; }
 .dialogo p { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.55; }
