@@ -5,6 +5,8 @@
   color-scheme: light;
   /* Marca */
   --primary: #5b61e8;
+  /* Fundo dos painéis da marca (login, cadastro, perfil). */
+  --brand: #5b61e8;
   --primary-dark: #464bcf;
   --primary-soft: #eeecff;
   --primary-border: #d9d5ff;
@@ -50,6 +52,7 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --primary: #7f85ff;
+  --brand: #3e43b0;
   --primary-dark: #9a9fff;
   --primary-soft: rgba(127, 133, 255, .16);
   --primary-border: rgba(127, 133, 255, .35);

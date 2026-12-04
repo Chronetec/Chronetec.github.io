@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, sessao } from '../../services/api';
 import TemaToggle from '../TemaToggle';
 
-const Logo = ({ onClick }) => <button className="auth-logo" onClick={onClick}><img src={`${import.meta.env.BASE_URL}chronetec-mark.svg`} alt="" /><span>Chronetec</span></button>;
+const Logo = ({ onClick }) => <button type="button" className="auth-logo" onClick={onClick}><img src={`${import.meta.env.BASE_URL}chronetec-mark.svg`} alt="" /><span>Chronetec</span></button>;
 
 const Login = () => {
   const navigate = useNavigate();
@@ -47,7 +47,7 @@ const Login = () => {
 
       <section className="auth-form-panel">
         <TemaToggle className="auth-tema" />
-        <button className="back-link" onClick={() => navigate('/')}><ArrowLeftIcon size={15} /> Voltar para o início</button>
+        <button type="button" className="back-link" onClick={() => navigate('/')}><ArrowLeftIcon size={15} /> Voltar para o início</button>
         <form className="auth-card" onSubmit={handleLogin}>
           <div className="mobile-auth-logo"><Logo onClick={() => navigate('/')} /></div>
           <span className="auth-kicker">ACESSE SUA CONTA</span>

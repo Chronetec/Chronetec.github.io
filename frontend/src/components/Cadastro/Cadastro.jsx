@@ -41,7 +41,7 @@ const Cadastro = () => {
   return (
     <main className="auth-page signup-page">
       <section className="auth-brand-panel signup-brand">
-        <button className="auth-logo" onClick={() => navigate('/')}><img src={`${import.meta.env.BASE_URL}chronetec-mark.svg`} alt="" /><span>Chronetec</span></button>
+        <button type="button" className="auth-logo" onClick={() => navigate('/')}><img src={`${import.meta.env.BASE_URL}chronetec-mark.svg`} alt="" /><span>Chronetec</span></button>
         <div className="auth-message">
           <span className="auth-kicker">COMECE AGORA</span>
           <h1>Um ano letivo<br />mais organizado.</h1>
@@ -52,7 +52,7 @@ const Cadastro = () => {
 
       <section className="auth-form-panel signup-form-panel">
         <TemaToggle className="auth-tema" />
-        <button className="back-link" onClick={() => navigate('/')}><ArrowLeftIcon size={15} /> Voltar para o início</button>
+        <button type="button" className="back-link" onClick={() => navigate('/')}><ArrowLeftIcon size={15} /> Voltar para o início</button>
         <form className="auth-card signup-card" onSubmit={handleCadastro}>
           <span className="auth-kicker">CONTA DE ALUNO</span>
           <h2>Vamos começar!</h2>

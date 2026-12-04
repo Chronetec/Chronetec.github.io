@@ -659,7 +659,14 @@ const Welcome = () => {
           </div>
         </div>
         <div className="footer-bottom">
-          <p>© {new Date().getFullYear()} Chronetec • Projeto acadêmico de Programação Web III (AMS).</p>
+          <div className="footer-legal">
+            <p><strong>© {new Date().getFullYear()} Chronetec.</strong> Projeto acadêmico de Programação Web III (AMS).</p>
+            <p>Etec Bento Quirino · Campinas/SP</p>
+          </div>
+          <div className="footer-extra">
+            <a className="footer-icon" href="https://github.com/Chronetec/Chronetec.github.io" target="_blank" rel="noreferrer" aria-label="Repositório da Chronetec no GitHub"><Icons.Github /></a>
+            <a className="footer-topo" href="#inicio">Voltar ao topo <span aria-hidden="true">↑</span></a>
+          </div>
         </div>
       </footer>
     </div>

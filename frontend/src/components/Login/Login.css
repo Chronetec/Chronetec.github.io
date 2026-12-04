@@ -1,5 +1,5 @@
 .auth-page { min-height: 100vh; display: grid; grid-template-columns: minmax(380px, 43%) 1fr; background: var(--surface-alt); }
-.auth-brand-panel { min-height: 100vh; padding: 42px clamp(35px, 5vw, 78px); display: flex; flex-direction: column; color: white; background: var(--primary); position: relative; overflow: hidden; }
+.auth-brand-panel { min-height: 100vh; padding: 42px clamp(35px, 5vw, 78px); display: flex; flex-direction: column; color: white; background: var(--brand); position: relative; overflow: hidden; }
 .auth-brand-panel::before, .auth-brand-panel::after { content: ''; position: absolute; border-radius: 50%; border: 1px solid rgba(255,255,255,.13); }
 .auth-brand-panel::before { width: 520px; height: 520px; left: -310px; bottom: -80px; }.auth-brand-panel::after { width: 430px; height: 430px; right: -260px; top: -120px; }
 .auth-logo { display: inline-flex; align-self: flex-start; align-items: center; gap: 9px; padding: 0; border: 0; color: inherit; background: transparent; font: 800 22px 'Manrope'; cursor: pointer; position: relative; z-index: 2; }

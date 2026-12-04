@@ -1,6 +1,7 @@
-import { CheckIcon, SparkleIcon, ArrowLeftIcon, ArrowRightIcon, GridIcon, UserIcon, BadgeIcon, MailIcon, HashIcon, LogoutIcon, SchoolIcon, LockIcon, UsersIcon } from '../icons/UiIcons';
+import { CheckIcon, SparkleIcon, ArrowLeftIcon, ArrowRightIcon, GridIcon, UserIcon, BadgeIcon, MailIcon, HashIcon, SchoolIcon, LockIcon, UsersIcon } from '../icons/UiIcons';
 import LogoChronetec from '../LogoChronetec';
 import TemaToggle from '../TemaToggle';
+import BotaoSair from '../BotaoSair';
 import './Perfil.css';
 import { useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
@@ -63,7 +64,6 @@ const Perfil = () => {
     }
   };
 
-  const handleSair = () => { sessao.encerrar(); navigate('/', { replace: true }); };
   const perfil = usuario.perfil || '';
 
   return (
@@ -137,7 +137,7 @@ const Perfil = () => {
           </form>
 
           <div className="profile-tip"><span><SparkleIcon size={15} /></span><div><strong>Seus dados ficam salvos com segurança no servidor.</strong><p>Sua conta e seus compromissos são guardados no banco de dados da Chronetec, com senha criptografada, e ficam disponíveis em qualquer dispositivo em que você entrar.</p></div></div>
-          <div className="profile-footer"><button className="logout-button" onClick={handleSair}><LogoutIcon size={15} /> Sair da conta</button></div>
+          <div className="profile-footer"><BotaoSair className="logout-button" /></div>
         </section>
       </section>
     </main>

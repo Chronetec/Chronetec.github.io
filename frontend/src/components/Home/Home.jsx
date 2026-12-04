@@ -5,6 +5,7 @@ import { useModal } from '../../hooks/useModal';
 import { useAviso } from '../../hooks/useAviso';
 import LogoChronetec from '../LogoChronetec';
 import TemaToggle from '../TemaToggle';
+import BotaoSair from '../BotaoSair';
 import Agenda from './Agenda';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -252,7 +253,6 @@ export default function Home({ modo = 'calendario' }) {
     return diaDoForm.itens.filter((item) => item.id !== editingId && afetaMesmoPublico(item, alvo));
   }, [precisaConflitos, diaDoForm, form.date, form.scope, form.turmaIds, form.coordenacao, meta, permissoes.turmas, editingId]);
   const conflitoComProva = conflitos.some((item) => item.type === 'prova') || (form.type === 'prova' && conflitos.length > 0);
-  const logout = () => { sessao.encerrar(); navigate('/', { replace: true }); };
 
   // O formulário só oferece os escopos que o perfil pode usar (e, ao editar,
   // o escopo atual do compromisso, que pode ter sido criado por outra pessoa).
@@ -308,7 +308,7 @@ export default function Home({ modo = 'calendario' }) {
         </div>
         <div className="sidebar-tip"><span><SparkleIcon size={15} /></span><strong>Uma coisa de cada vez.</strong><p>Organize hoje para ficar tranquilo amanhã.</p></div>
         <TemaToggle comRotulo className="sidebar-tema" />
-        <button className="logout-link" onClick={logout}><span><LogoutIcon size={15} /></span> Sair da conta</button>
+        <BotaoSair className="logout-link" icone={<span><LogoutIcon size={15} /></span>} aoAbrir={() => setMobileMenu(false)} />
       </aside>
       {mobileMenu && <button className="menu-overlay" onClick={() => setMobileMenu(false)} aria-label="Fechar menu" />}
 

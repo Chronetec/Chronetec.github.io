@@ -348,3 +348,27 @@
 /* Faixa "Próximos": rola com o dedo, sem barra de rolagem aparente. */
 .upcoming-row { scrollbar-width: none; }
 .upcoming-row::-webkit-scrollbar { display: none; }
+
+/* ==========================================================================
+   Sidebar fixa: ocupa exatamente a altura da janela e não rola junto com o
+   calendário. Em telas baixas, a dica é ocultada e os espaços diminuem para
+   que tudo continue visível; a rolagem interna fica só como último recurso.
+   ========================================================================== */
+.dashboard-sidebar { height: 100vh; height: 100dvh; min-height: 0; align-self: flex-start; overflow-y: auto; scrollbar-width: none; }
+.dashboard-sidebar::-webkit-scrollbar { display: none; }
+@media (max-width: 760px) { .dashboard-sidebar { top: 0; } }
+@media (max-height: 860px) {
+  .dashboard-logo { margin-bottom: 28px; }
+  .sidebar-legend { margin: 22px 13px; }
+  .sidebar-legend div { margin: 9px 0; }
+}
+@media (max-height: 760px) {
+  .dashboard-sidebar { padding-top: 22px; padding-bottom: 14px; }
+  .sidebar-tip { display: none; }
+  .sidebar-tema { margin-top: auto; }
+  .dashboard-sidebar nav button, .logout-link { min-height: 39px; }
+}
+
+/* Sair da conta: destaque vermelho, pois a ação encerra a sessão. */
+.logout-link { transition: background .18s, color .18s; }
+.logout-link:hover, .logout-link:focus-visible { color: var(--danger); background: var(--danger-soft); }

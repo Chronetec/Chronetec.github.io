@@ -1663,3 +1663,56 @@
     width: 118px;
   }
 }
+
+/* ==========================================================================
+   Navbar: os botões de conta ficam na extrema direita, afastados dos links,
+   e nenhum item quebra em duas linhas. Quando os nove links não cabem com
+   folga, a navegação passa para o menu (hambúrguer).
+   ========================================================================== */
+.landing-nav {
+  max-width: 1440px;
+  padding: 0 clamp(20px, 3vw, 48px);
+  gap: 32px;
+}
+.desktop-nav { margin: 0 auto; }
+.desktop-nav a,
+.nav-actions button { white-space: nowrap; }
+.nav-actions { gap: 12px; flex-shrink: 0; }
+
+@media (max-width: 1240px) {
+  .desktop-nav { display: none; }
+  .menu-toggle-button { display: flex; }
+  .mobile-drawer { display: block; }
+  .nav-actions { margin-left: auto; }
+}
+
+/* Rodapé: faixa final com créditos à esquerda e atalhos à direita. */
+.footer-bottom { gap: 16px 24px; }
+.footer-legal { display: flex; flex-direction: column; gap: 4px; }
+.footer-legal p { margin: 0; color: var(--text-3); font-size: 13px; line-height: 1.5; }
+.footer-legal strong { color: var(--navy); font-weight: 800; }
+.footer-extra { display: flex; align-items: center; gap: 10px; }
+.footer-icon,
+.footer-topo {
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-2);
+  background: var(--surface);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+  transition: color .18s, border-color .18s, background .18s;
+}
+.footer-icon { width: 38px; }
+.footer-icon svg { width: 17px; height: 17px; }
+.footer-topo { padding: 0 14px; gap: 6px; }
+.footer-icon:hover,
+.footer-topo:hover { color: var(--primary); border-color: var(--primary-border); background: var(--primary-soft); }
+@media (max-width: 620px) {
+  .footer-bottom { align-items: center; }
+  .footer-extra { justify-content: center; }
+}
