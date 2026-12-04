@@ -542,6 +542,7 @@ Durante o QA e o teste de segurança, alguns pontos ficaram mapeados para as pr�
 
 - **Recuperação de senha por e-mail:** hoje a senha é redefinida pela coordenação ou pelo Admin; o envio de um link por e-mail depende de um serviço de envio (como o Resend) e de um domínio configurado.
 - **Lembretes e notificações** por e-mail ou no celular antes de provas e prazos.
+- **Aviso por e-mail sobre conflitos confirmados:** hoje o sistema alerta na tela quem está marcando um compromisso em uma data que já tem outro para o mesmo público, mas a pessoa pode salvar mesmo assim. Nesse caso, quem publicou o compromisso que já existia (professor, coordenação ou secretaria) receberia um e-mail informando que outra atividade foi marcada para as mesmas turmas naquele dia, com o nome de quem marcou, para que os dois possam combinar uma nova data.
 - **Exportação para o Google Agenda e outros calendários** (arquivo `.ics` ou assinatura de calendário).
 - **Compromissos recorrentes** (por exemplo, toda segunda-feira) e **anexos ou links** nos compromissos.
 - **Busca** de compromissos por título.
